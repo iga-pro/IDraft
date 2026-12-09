@@ -19,7 +19,9 @@ button in the top bar or from the command palette (Ctrl+K → "Connect AI").
   `idraft-mcp`, installed next to IDraft. It reads the current port and token
   itself, so it keeps working after you change them. If IDraft is not running,
   `idraft-mcp` starts it without a window (`idraft --headless`), which exits
-  after 10 minutes without requests.
+  after 10 minutes without requests. When you open the IDraft window, it
+  takes the project over from that background IDraft, with the agent's
+  undo steps, so you see the agent's work and can undo it.
 - **AppImage.** An AppImage is mounted at a new folder every time it starts,
   so the dialog uses the image file itself: `"command": "/path/IDraft.AppImage",
   "args": ["--mcp-stdio"]`. If you move or rename the AppImage, open the dialog

@@ -230,6 +230,14 @@ them, so workflows check out with `git init --object-format=sha256`.
   itself upstream with the stdio client's name. An AppImage is mounted at a
   new path on every launch, so inside one the Connect dialog points clients at
   `<image> --mcp-stdio`, and the bridge starts the image.
+- **The window takes over a background IDraft.** If the window starts while
+  a headless IDraft holds the port and the window has no project open, it
+  calls `POST /idraft/handover` (behind the token). The headless process
+  hands over its project with the undo history (`Engine::export_session`,
+  rolling back an unfinished step), refuses every later command with `Busy`
+  and exits; the window imports the session and takes the port. A window
+  that already has a project leaves the background IDraft alone and shows
+  "port in use".
 - **Client settings** (`connect.rs`) are generated from the current port,
   token and launcher and pinned by snapshot tests. Writing a client's file
   parses it, replaces only `mcpServers.idraft`, keeps a `.bak` and refuses a

@@ -10,7 +10,7 @@
 - Agent sessions: every client's steps are labelled "Agent (*client*): *step*"; grouped steps belong to one session (`busy` for others), an abandoned one rolls back after 5 minutes; agents cannot replace a project with unsaved changes (`unsaved_changes`).
 - Window and agents share one engine: agent edits appear live. Status-bar indicator (off / port in use / idle / connected / working), agent panel with the last 200 calls, "Undo everything agents did" with a conflict list, "agent is in the middle of a step" banner with Abort.
 - "Connect AI" dialog for Claude Code, Claude Desktop, Cursor, Gemini CLI and Codex CLI; Claude Desktop and Cursor settings are added automatically with a `.bak` copy. Settings → AI agents: on/off, port, token.
-- `idraft --headless [--idle-exit <secs>]`, `idraft --mcp-stdio`, and the `idraft-mcp` stdio bridge, installed with every package; it starts IDraft in the background when needed and follows token and port changes. AppImage installs point clients at the image itself. One running IDraft at a time (a second launch focuses the window).
+- `idraft --headless [--idle-exit <secs>]`, `idraft --mcp-stdio`, and the `idraft-mcp` stdio bridge, installed with every package; it starts IDraft in the background when needed and follows token and port changes. AppImage installs point clients at the image itself. One running IDraft at a time (a second launch focuses the window); the window takes the project and its undo history over from a background IDraft.
 - Release: `idraft-mcp` hashes in `SHA256SUMS.json` and in the self check; every installer is checked with an MCP round trip. CI: MCP Inspector, stdio smoke on Windows and Linux, e2e with a live agent.
 - Contract of the future agent-vision tools, including a 3D screenshot from a camera angle the agent chooses: [design §9](docs/superpowers/specs/2026-12-09-stage2-mcp-design.md).
 - Guides: [connecting clients](docs/agents/clients.md), [for agents](docs/agents/getting-started.md).
@@ -21,6 +21,8 @@
 - Change notifications for `idraft://project/state`: with the editors (MCP `2026-07-28` changed subscriptions; every tool result already returns the new state).
 - `view_screenshot_2d` comes with the editors (stage 4), `view_screenshot_3d` with the 3D view (stage 8).
 - The first release still waits for a public repository and the updater key in the repository secrets (see stage 1).
+- When the window takes over a background IDraft, the agent panel starts empty (the undo history does move).
+- Adding a client's settings twice keeps only the latest `.bak` copy.
 
 ## Stage 1: skeleton (done, waiting for the first release)
 

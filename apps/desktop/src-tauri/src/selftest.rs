@@ -72,10 +72,32 @@ pub fn missing_translations(ids: &[&str]) -> Vec<String> {
     missing
 }
 
+/// Every core error code needs `errors.<code>` in every locale.
+pub fn missing_error_translations(codes: &[&str]) -> Vec<String> {
+    let mut missing = Vec::new();
+    for (lang, text) in LOCALES {
+        let v: Value = serde_json::from_str(text).unwrap_or(Value::Null);
+        for code in codes {
+            if !v["errors"][code]
+                .as_str()
+                .is_some_and(|s| !s.trim().is_empty())
+            {
+                missing.push(format!("{lang}: errors.{code}"));
+            }
+        }
+    }
+    missing
+}
+
 fn translations() -> Result<String, String> {
     let cmds = Engine::new().commands();
     let ids: Vec<&str> = cmds.iter().map(|c| c.id).collect();
-    let missing = missing_translations(&ids);
+    let codes: Vec<&str> = idraft_core::ErrorCode::ALL
+        .iter()
+        .map(|c| c.as_str())
+        .collect();
+    let mut missing = missing_translations(&ids);
+    missing.extend(missing_error_translations(&codes));
     if missing.is_empty() {
         Ok(format!("{} languages", LOCALES.len()))
     } else {

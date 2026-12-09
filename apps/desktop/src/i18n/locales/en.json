@@ -4,8 +4,14 @@
     "loading": "Loading…"
   },
   "commands": {
-    "project_new": { "title": "New project", "description": "Create a new empty project." },
-    "project_open": { "title": "Open project…", "description": "Open a .idraft project file." },
+    "project_new": {
+      "title": "New project",
+      "description": "Create a new empty project."
+    },
+    "project_open": {
+      "title": "Open project…",
+      "description": "Open a .idraft project file."
+    },
     "project_save": {
       "title": "Save project",
       "description": "Save the project to its file or to a new path."
@@ -14,9 +20,18 @@
       "title": "Project info",
       "description": "Show the project's name, file and save state."
     },
-    "project_set_name": { "title": "Rename project", "description": "Change the project's name." },
-    "undo": { "title": "Undo", "description": "Undo the last step." },
-    "redo": { "title": "Redo", "description": "Redo the last undone step." },
+    "project_set_name": {
+      "title": "Rename project",
+      "description": "Change the project's name."
+    },
+    "undo": {
+      "title": "Undo",
+      "description": "Undo the last step."
+    },
+    "redo": {
+      "title": "Redo",
+      "description": "Redo the last undone step."
+    },
     "begin_transaction": {
       "title": "Start grouped step",
       "description": "Group the following actions into one undo step."
@@ -29,5 +44,79 @@
       "title": "Cancel grouped step",
       "description": "Discard every change since the grouped step started."
     }
+  },
+  "actions": {
+    "new": "New",
+    "open": "Open…",
+    "save": "Save",
+    "saveAs": "Save as…",
+    "undo": "Undo",
+    "redo": "Redo",
+    "undoWhat": "Undo: {{what}}",
+    "redoWhat": "Redo: {{what}}",
+    "settings": "Settings",
+    "palette": "Search commands",
+    "close": "Close",
+    "cancel": "Cancel",
+    "dismiss": "Dismiss"
+  },
+  "start": {
+    "title": "Design a circuit board",
+    "subtitle": "Draw the schematic, lay out the board, check it and get files for the factory. AI agents can do the routine work for you.",
+    "newProject": "New project",
+    "newProjectHint": "Start from an empty board",
+    "openProject": "Open project",
+    "openProjectHint": "A .idraft file from your computer",
+    "recent": "Recent projects",
+    "noRecent": "Projects you open or save will appear here.",
+    "removeRecent": "Remove from list"
+  },
+  "project": {
+    "untitled": "Untitled board",
+    "renameHint": "Click to rename",
+    "saved": "Saved",
+    "unsaved": "Unsaved changes",
+    "notSavedYet": "Not saved yet",
+    "editorsTitle": "The editors are on their way",
+    "editorsBody": "Schematic, board and 3D editors arrive in the next stages. Today you can create, rename, save and open projects, and undo any step.",
+    "fileFilter": "IDraft project"
+  },
+  "unsaved": {
+    "title": "Save changes?",
+    "body": "“{{name}}” has unsaved changes. If you continue without saving, they will be lost.",
+    "save": "Save",
+    "discard": "Don't save",
+    "cancel": "Cancel"
+  },
+  "settings": {
+    "title": "Settings",
+    "theme": "Theme",
+    "themeSystem": "As in system",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language"
+  },
+  "languages": {
+    "en": "English",
+    "ru": "Русский",
+    "zh-CN": "简体中文"
+  },
+  "status": {
+    "version": "IDraft {{version}}"
+  },
+  "errors": {
+    "unknown_command": "This command does not exist.",
+    "invalid_params": "The command got wrong parameters.",
+    "no_project": "Open or create a project first.",
+    "nothing_to_undo": "There is nothing to undo.",
+    "nothing_to_redo": "There is nothing to redo.",
+    "transaction_open": "Finish the grouped step first.",
+    "no_transaction": "No grouped step is in progress.",
+    "no_path": "Choose where to save the project.",
+    "io": "The file could not be read or written.",
+    "invalid_file": "This is not a valid IDraft project file.",
+    "format_too_new": "This project was made by a newer IDraft. Update the app to open it.",
+    "not_found": "The file was not found.",
+    "unexpected": "Something went wrong."
   }
 }

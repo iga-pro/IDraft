@@ -2,19 +2,23 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 
-export type ErrorCode =
-  | 'unknown_command'
-  | 'invalid_params'
-  | 'no_project'
-  | 'nothing_to_undo'
-  | 'nothing_to_redo'
-  | 'transaction_open'
-  | 'no_transaction'
-  | 'no_path'
-  | 'io'
-  | 'invalid_file'
-  | 'format_too_new'
-  | 'not_found';
+export const ERROR_CODES = [
+  'unknown_command',
+  'invalid_params',
+  'no_project',
+  'nothing_to_undo',
+  'nothing_to_redo',
+  'transaction_open',
+  'no_transaction',
+  'no_path',
+  'io',
+  'invalid_file',
+  'format_too_new',
+  'not_found',
+  'unexpected',
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
 
 export interface CoreError {
   code: ErrorCode;
@@ -93,4 +97,13 @@ export function appInfo(): Promise<AppInfo> {
 
 export function onStateChanged(cb: (e: StateChanged) => void): Promise<UnlistenFn> {
   return listen<StateChanged>('state-changed', (event) => cb(event.payload));
+}
+
+/** Fired by the shell when the window is closed while the project has unsaved changes. */
+export function onCloseRequested(cb: () => void): Promise<UnlistenFn> {
+  return listen('close-requested', () => cb());
+}
+
+export function confirmClose(): Promise<void> {
+  return invoke('confirm_close');
 }

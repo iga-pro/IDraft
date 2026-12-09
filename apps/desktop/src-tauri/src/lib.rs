@@ -8,6 +8,7 @@ pub mod selftest;
 use std::sync::Mutex;
 
 use idraft_core::engine::Engine;
+use tauri::{Emitter, Manager, WindowEvent};
 
 /// State shared by all IPC handlers.
 pub struct AppState {
@@ -24,7 +25,24 @@ pub fn run() {
         .manage(AppState {
             engine: Mutex::new(Engine::new()),
         })
+        .on_window_event(|window, event| {
+            // A window with unsaved changes asks the UI first; the UI calls
+            // `confirm_close` once the person decided.
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let dirty = window
+                    .state::<AppState>()
+                    .engine
+                    .lock()
+                    .map(|e| e.state().project.is_some_and(|p| p.dirty))
+                    .unwrap_or(false);
+                if dirty {
+                    api.prevent_close();
+                    let _ = window.emit("close-requested", ());
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            ipc::confirm_close,
             ipc::execute_command,
             ipc::list_commands,
             ipc::get_state,

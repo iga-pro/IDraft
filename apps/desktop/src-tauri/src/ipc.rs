@@ -5,7 +5,7 @@ use idraft_core::history::Origin;
 use idraft_core::{CoreError, Target};
 use serde::Serialize;
 use serde_json::Value;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, State, WebviewWindow};
 
 use crate::AppState;
 
@@ -64,4 +64,10 @@ pub fn app_info() -> AppInfo {
         package: crate::platform::bundle_package(),
         platform: idraft_integrity::current_platform(),
     }
+}
+
+/// Closes the window without asking again (the UI already confirmed).
+#[tauri::command]
+pub fn confirm_close(window: WebviewWindow) -> Result<(), String> {
+    window.destroy().map_err(|e| e.to_string())
 }

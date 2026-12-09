@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import en from './locales/en.json';
 import ru from './locales/ru.json';
 import zh from './locales/zh-CN.json';
+import { ERROR_CODES } from '../lib/ipc';
 
 type Tree = { [k: string]: string | Tree };
 
@@ -52,5 +53,12 @@ describe('translations', () => {
         });
       }
     }
+  });
+});
+
+describe('error messages', () => {
+  it('every error code has a translated message', () => {
+    const missing = ERROR_CODES.filter((c) => !(`errors.${c}` in locales.en));
+    expect(missing).toEqual([]);
   });
 });

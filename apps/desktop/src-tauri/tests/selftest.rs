@@ -58,3 +58,16 @@ fn cli_unknown_flag_is_error() {
     let args = ["idraft".to_string(), "--bogus".to_string()];
     assert_eq!(cli::run_cli(&args), Some(2));
 }
+
+#[test]
+fn error_translation_check_reports_missing_codes() {
+    let missing = selftest::missing_error_translations(&["io", "definitely_missing_code"]);
+    assert_eq!(
+        missing,
+        [
+            "en: errors.definitely_missing_code",
+            "ru: errors.definitely_missing_code",
+            "zh-CN: errors.definitely_missing_code",
+        ]
+    );
+}

@@ -15,6 +15,13 @@ Desktop shell and core (Rust)
   schemars, minisign-verify ............................. MIT
   rustls ................................................ Apache-2.0 OR ISC OR MIT
 
+MCP server for AI agents (Rust)
+  rmcp (official MCP Rust SDK) .......................... Apache-2.0
+  axum, tokio, tower-http ............................... MIT
+  reqwest, futures, base64, dirs,
+    tauri-plugin-single-instance ......................... MIT OR Apache-2.0
+  zbus (Linux, single instance) ......................... MIT
+
 User interface (JavaScript/TypeScript)
   React, Zustand, i18next, react-i18next, Tailwind CSS,
     qrcode, @noble/hashes ................................. MIT

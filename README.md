@@ -6,10 +6,11 @@
 circuit boards. AI agents do most of the work through a local MCP server;
 people watch, edit and approve.
 
-> **Status: stage 1 of 11, the skeleton.** The app installs and runs.
-> You can create, rename, save and open projects and undo any step. There is
-> a command palette, light/dark themes and English/Russian/Chinese. Schematic,
-> board, 3D and the MCP server come in the next stages. See [STATUS.md](STATUS.md).
+> **Status: stage 2 of 11, AI agents connect.** You can create, rename,
+> save and open projects and undo any step, and AI agents (Claude Code,
+> Claude Desktop, Cursor, Gemini CLI, Codex CLI and any other MCP client) can
+> do the same through the local MCP server while you watch. Schematic, board
+> and 3D come in the next stages. See [STATUS.md](STATUS.md).
 
 ## Screenshots
 
@@ -17,7 +18,23 @@ people watch, edit and approve.
 |---|---|
 | ![Start screen, light theme](docs/screenshots/stage1/01-start-light-en.png) | ![Command palette, dark theme, Russian](docs/screenshots/stage1/02-palette-dark-ru.png) |
 | ![Project view, Chinese](docs/screenshots/stage1/03-project-zh.png) | ![Support the project](docs/screenshots/stage1/04-donate-dark-ru.png) |
-| ![Warning: this copy is not genuine](docs/screenshots/stage1/05-integrity-warning-en.png) | |
+| ![Warning: this copy is not genuine](docs/screenshots/stage1/05-integrity-warning-en.png) | ![Connect AI dialog](docs/screenshots/stage2/01-connect-dialog-en.png) |
+| ![Agent activity panel, dark theme, Russian](docs/screenshots/stage2/02-agent-panel-dark-ru.png) | ![An agent in the middle of a step](docs/screenshots/stage2/03-agent-busy-banner-en.png) |
+
+## Connect an AI agent
+
+1. Start IDraft and click the robot button in the top bar (**Connect AI**).
+2. Pick your client. Claude Desktop and Cursor: click **Add automatically**.
+   Claude Code, Gemini CLI, Codex CLI: click **Copy** and paste where the
+   dialog says.
+3. Restart the client and ask it: "Which IDraft tools can you use?"
+
+Every change an agent makes appears in the window at once and is one step you
+can undo with Ctrl+Z; **Undo everything agents did** in the agent panel takes
+back all of them. The server listens only on `127.0.0.1` and needs a token.
+Step-by-step guide, manual checks and troubleshooting:
+[docs/agents/clients.md](docs/agents/clients.md). How agents should use the
+tools: [docs/agents/getting-started.md](docs/agents/getting-started.md).
 
 ## Download only from official sources
 
@@ -65,6 +82,8 @@ official sources.
 **Network requests IDraft makes:** on start, one request for
 `SHA256SUMS.json` of the running version, and one for `latest.json` (update
 check), both to `github.com`. Nothing else is sent; there is no telemetry.
+The MCP server for AI agents listens on `127.0.0.1` only (this computer) and
+can be turned off in *Settings → AI agents*.
 
 ## Support the project
 
@@ -88,7 +107,7 @@ Requirements: Rust (stable), Node.js 22, pnpm 10. On Linux also run
 pnpm install
 pnpm dev                       # run with hot reload
 pnpm test && cargo test        # all tests
-pnpm tauri build               # installers for your OS
+pnpm tauri build --config src-tauri/tauri.bundle.conf.json  # installers, with idraft-mcp
 ./target/release/idraft --selftest
 ```
 

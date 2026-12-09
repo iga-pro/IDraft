@@ -34,6 +34,11 @@ Component libraries (Rust)
   SQLite (bundled by rusqlite) .......................... Public Domain
   flate2, tar ........................................... MIT OR Apache-2.0
 
+Schematic drawing (Rust)
+  ttf-parser, fontdb .................................... MIT OR Apache-2.0
+  IBM Plex Sans Regular (embedded in idraft-render, unmodified,
+    crates/idraft-render/fonts/LICENSE.txt) ............... SIL Open Font License 1.1
+
 KiCad libraries
   IDraft does not include the KiCad symbol, footprint or 3D model libraries.
   When you choose "Download the official KiCad libraries" or a 3D model, they

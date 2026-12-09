@@ -5,5 +5,6 @@ mod common;
 pub mod footprint;
 pub mod sexpr;
 pub mod symbol;
+pub mod view;
 
 pub use common::{Fill, Graphic, Property};

@@ -4,5 +4,6 @@ pub mod bus;
 pub mod connectivity;
 pub mod geom;
 pub mod model;
+pub mod route;
 pub mod scene;
 pub mod units;

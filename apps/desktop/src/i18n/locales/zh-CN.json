@@ -199,6 +199,10 @@
     "sch_attached_wires": {
       "title": "相连导线",
       "description": "随给定对象一起移动的导线端点。"
+    },
+    "sch_connect": {
+      "title": "连接引脚",
+      "description": "绕开元件用导线连接两个引脚；无路径时改用标签。"
     }
   },
   "actions": {

@@ -199,6 +199,10 @@
     "sch_attached_wires": {
       "title": "Attached wires",
       "description": "Wire ends that move together with the given objects."
+    },
+    "sch_connect": {
+      "title": "Connect pins",
+      "description": "Wire two pins together, routed around parts; labels when no path exists."
     }
   },
   "actions": {

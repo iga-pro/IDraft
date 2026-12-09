@@ -74,6 +74,27 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Rust tests
         run: cargo test --workspace
+
+      # Acceptance on the real official KiCad libraries (counts, previews,
+      # reference queries, speed). The archives are not stored in the repository.
+      - name: KiCad libraries cache
+        if: runner.os == 'Linux'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/idraft-kicad/10.0.8
+          key: kicad-libs-10.0.8
+      - name: KiCad libraries acceptance
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          dir=~/.cache/idraft-kicad/10.0.8
+          mkdir -p "$dir"
+          for lib in symbols footprints; do
+            f="$dir/kicad-$lib-10.0.8.tar.gz"
+            [ -s "$f" ] || curl -fsSL --retry 4 -o "$f" \
+              "https://gitlab.com/kicad/libraries/kicad-$lib/-/archive/10.0.8/kicad-$lib-10.0.8.tar.gz"
+          done
+          IDRAFT_KICAD_ARCHIVES="$dir" cargo test --release -p idraft-library --test kicad_official -- --ignored --nocapture
       - name: UI lint
         run: pnpm lint
       - name: UI tests

@@ -15,7 +15,9 @@ serde_json.workspace = true
 thiserror.workspace = true
 schemars.workspace = true
 uuid.workspace = true
+base64 = "0.22"
 time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
 
 [dev-dependencies]
 tempfile.workspace = true
+tiny-skia = "0.12"

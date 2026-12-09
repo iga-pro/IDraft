@@ -231,6 +231,22 @@
     "erc_unexclude": {
       "title": "重新计数",
       "description": "取消“有意”标记。"
+    },
+    "view_screenshot_2d": {
+      "title": "原理图截图",
+      "description": "图纸的 PNG 图片，与窗口中显示的完全一致。"
+    },
+    "view_highlight": {
+      "title": "高亮显示",
+      "description": "在窗口中高亮显示对象或网络几秒钟。"
+    },
+    "export_pdf": {
+      "title": "导出 PDF",
+      "description": "将原理图导出为 PDF，每张图纸一页。"
+    },
+    "export_svg": {
+      "title": "导出 SVG",
+      "description": "将一张图纸导出为 SVG 文件。"
     }
   },
   "actions": {

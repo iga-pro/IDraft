@@ -231,6 +231,22 @@
     "erc_unexclude": {
       "title": "Count again",
       "description": "Make an excluded finding count again."
+    },
+    "view_screenshot_2d": {
+      "title": "Schematic screenshot",
+      "description": "A PNG picture of a sheet, drawn exactly as the window draws it."
+    },
+    "view_highlight": {
+      "title": "Highlight",
+      "description": "Show objects or a net in the window for a few seconds."
+    },
+    "export_pdf": {
+      "title": "Export PDF",
+      "description": "Write the schematic to a PDF, one page per sheet."
+    },
+    "export_svg": {
+      "title": "Export SVG",
+      "description": "Write one sheet to an SVG file."
     }
   },
   "actions": {

@@ -10,6 +10,7 @@ pub mod mcp;
 pub mod platform;
 pub mod selftest;
 pub mod update;
+mod viewer;
 
 use idraft_core::Target;
 use idraft_core::engine::EngineState;
@@ -69,7 +70,9 @@ fn focus_main_window(app: &AppHandle) {
 /// Starts the GUI.
 pub fn run() {
     let data_dir = app_data_dir().unwrap_or_else(|| std::env::temp_dir().join(APP_IDENTIFIER));
-    let engine = SharedEngine::new(libraries::engine_with_library(&data_dir));
+    let viewer = std::sync::Arc::new(viewer::WindowViewer::default());
+    let engine =
+        SharedEngine::new(libraries::engine_with_library(&data_dir).with_viewer(viewer.clone()));
     let mcp = McpRuntime::load(engine.clone(), data_dir);
     tauri::Builder::default()
         // Must be the first plugin: a second launch only focuses this window,
@@ -84,7 +87,8 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(integrity::IntegrityState::default())
         .manage(update::PendingUpdate::default())
-        .setup(|app| {
+        .setup(move |app| {
+            viewer.attach(app.handle().clone());
             integrity::start_check(app.handle().clone());
             let handle = app.handle().clone();
             forward_events(handle.clone(), &handle.state::<AppState>().engine);

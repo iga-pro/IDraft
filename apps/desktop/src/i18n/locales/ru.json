@@ -231,6 +231,22 @@
     "erc_unexclude": {
       "title": "Снова учитывать",
       "description": "Снять пометку «так задумано»."
+    },
+    "view_screenshot_2d": {
+      "title": "Снимок схемы",
+      "description": "PNG-картинка листа, нарисованная так же, как в окне."
+    },
+    "view_highlight": {
+      "title": "Подсветить",
+      "description": "Показать объекты или цепь в окне на несколько секунд."
+    },
+    "export_pdf": {
+      "title": "Экспорт в PDF",
+      "description": "Схема в PDF, по странице на лист."
+    },
+    "export_svg": {
+      "title": "Экспорт в SVG",
+      "description": "Один лист в файл SVG."
     }
   },
   "actions": {

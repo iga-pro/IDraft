@@ -155,6 +155,19 @@ async fn every_tool_callable() {
         (sch("sch_list_sheets"), json!({})),
         (sch("sch_get_netlist"), json!({})),
         (sch("sch_annotate"), json!({"scope": "all"})),
+        (
+            sch("view_screenshot_2d"),
+            json!({"width": 64, "height": 48}),
+        ),
+        (sch("view_highlight"), json!({"ids": [id]})),
+        (
+            sch("export_pdf"),
+            json!({"path": dir.path().join("s.pdf").to_string_lossy()}),
+        ),
+        (
+            sch("export_svg"),
+            json!({"path": dir.path().join("s.svg").to_string_lossy()}),
+        ),
         (sch("run_erc"), json!({})),
         (sch("get_violations"), json!({})),
         (
@@ -238,6 +251,44 @@ async fn every_tool_callable() {
         .collect();
     assert_eq!(called, all, "every registry command must be exercised here");
     assert_eq!(engine.state().project.unwrap().name, "Board");
+}
+
+#[tokio::test]
+async fn screenshot_tool_returns_image_content() {
+    let (client, _) = connect_with(Engine::new().with_library(Arc::new(PartsLib::new()))).await;
+    call_ok(&client, "project_new", json!({"name": "Shot"})).await;
+    call_ok(
+        &client,
+        "sch_add_symbol",
+        json!({"lib_id": "Basic:R", "at": [50.8, 50.8]}),
+    )
+    .await;
+    let r = call(
+        &client,
+        "view_screenshot_2d",
+        json!({"width": 320, "height": 200}),
+    )
+    .await;
+    assert_eq!(r.is_error, Some(false));
+    let image = r
+        .content
+        .iter()
+        .find_map(|c| match c {
+            rmcp::model::ContentBlock::Image(i) => Some(i.clone()),
+            _ => None,
+        })
+        .expect("an image block");
+    assert_eq!(image.mime_type, "image/png");
+    use base64::Engine as _;
+    let png = base64::engine::general_purpose::STANDARD
+        .decode(&image.data)
+        .unwrap();
+    assert!(png.starts_with(b"\x89PNG"));
+    // The rest stays structured, without the picture.
+    let s = r.structured_content.unwrap();
+    assert!(s["result"].get("image").is_none());
+    assert_eq!(s["result"]["width"], 320);
+    assert!(s["result"]["sheet"].is_string());
 }
 
 #[tokio::test]

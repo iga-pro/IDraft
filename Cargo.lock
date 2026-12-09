@@ -2035,6 +2035,7 @@ dependencies = [
 name = "idraft-core"
 version = "0.0.1"
 dependencies = [
+ "base64 0.22.1",
  "idraft-kicad",
  "idraft-render",
  "schemars 1.2.3",
@@ -2043,6 +2044,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "time",
+ "tiny-skia",
  "uuid",
 ]
 

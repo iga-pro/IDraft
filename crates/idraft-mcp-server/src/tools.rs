@@ -35,12 +35,32 @@ pub fn tool_for(info: &CommandInfo) -> Tool {
 
 /// A successful call: the command's result plus what changed and the new
 /// state, so the agent never has to ask again.
+///
+/// A result holding a top-level `image` (`{mime, data}`, as screenshots do)
+/// becomes an image block; the rest stays structured content.
 pub fn result_ok(out: &ExecOutput, state: &EngineState) -> CallToolResult {
-    CallToolResult::structured(json!({
-        "result": out.result,
+    let mut result = out.result.clone();
+    let image = take_image(&mut result);
+    let mut r = CallToolResult::structured(json!({
+        "result": result,
         "changed": out.changed,
         "state": state,
-    }))
+    }));
+    if let Some((data, mime)) = image {
+        r.content
+            .insert(0, rmcp::model::ContentBlock::image(data, mime));
+    }
+    r
+}
+
+/// Removes `image: {mime, data}` from an object result.
+fn take_image(result: &mut Value) -> Option<(String, String)> {
+    let obj = result.as_object_mut()?;
+    let img = obj.get("image")?;
+    let data = img.get("data")?.as_str()?.to_string();
+    let mime = img.get("mime")?.as_str()?.to_string();
+    obj.remove("image");
+    Some((data, mime))
 }
 
 /// A failed call the agent can read and fix: `{code, message}`.

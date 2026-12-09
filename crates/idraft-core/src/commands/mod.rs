@@ -2,6 +2,7 @@
 
 mod agent;
 mod erc;
+mod export;
 mod history;
 mod library;
 mod project;
@@ -11,6 +12,7 @@ mod sch_connect;
 mod sch_edit;
 mod sch_query;
 mod sch_wire;
+pub(crate) mod view;
 
 use crate::registry::Registry;
 
@@ -25,6 +27,8 @@ pub(crate) fn register_builtins(r: &mut Registry) {
     sch_connect::register(r);
     sch_annotate::register(r);
     erc::register(r);
+    view::register(r);
+    export::register(r);
     sch_wire::register(r);
 }
 

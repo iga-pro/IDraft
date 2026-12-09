@@ -10,7 +10,7 @@ use serde_json::json;
 fn every_command_has_valid_schemas_and_description() {
     let e = Engine::new();
     let cmds = e.commands();
-    assert_eq!(cmds.len(), 57);
+    assert_eq!(cmds.len(), 61);
     for c in cmds {
         assert!(c.params_schema.is_object(), "{} params schema", c.id);
         assert!(c.result_schema.is_object(), "{} result schema", c.id);
@@ -27,7 +27,10 @@ fn registry_ids_are_snake_case_and_unique() {
     assert_eq!(sorted.len(), ids.len());
     for id in ids {
         assert!(
-            id.chars().all(|c| c.is_ascii_lowercase() || c == '_'),
+            id.starts_with(|c: char| c.is_ascii_lowercase())
+                && id
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_'),
             "{id}"
         );
     }

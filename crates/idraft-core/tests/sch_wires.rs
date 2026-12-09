@@ -8,7 +8,7 @@ use idraft_core::ErrorCode;
 use idraft_core::engine::Engine;
 use idraft_core::history::Origin;
 use idraft_core::model::{Document, Entity, EntityId};
-use idraft_core::schematic::bus::{expand_bus, next_label};
+use idraft_core::schematic::bus::{expand_bus, expand_bus_with, next_label};
 use idraft_core::schematic::model::{LabelShape, SheetPin, SheetSymbol};
 use idraft_core::schematic::units::{Pt, mm};
 use serde_json::{Value, json};
@@ -144,6 +144,25 @@ fn expand_bus_forms() {
     assert_eq!(expand_bus("D[0..x]"), None);
     assert_eq!(expand_bus("[0..3]"), None);
     assert_eq!(expand_bus("{}"), None);
+}
+
+#[test]
+fn expand_bus_with_aliases() {
+    let s = |v: &[&str]| Some(v.iter().map(|x| x.to_string()).collect::<Vec<_>>());
+    let aliases = std::collections::BTreeMap::from([(
+        "DATA".to_string(),
+        vec!["D0".to_string(), "D[1..2]".to_string(), "CLK".to_string()],
+    )]);
+    let x = |n: &str| expand_bus_with(n, &aliases);
+    assert_eq!(x("{DATA}"), s(&["D0", "D1", "D2", "CLK"]));
+    assert_eq!(
+        x("MEM{DATA}"),
+        s(&["MEM.D0", "MEM.D1", "MEM.D2", "MEM.CLK"])
+    );
+    assert_eq!(x("{DATA RST}"), s(&["D0", "D1", "D2", "CLK", "RST"]));
+    // A bare alias name is a bus too, as in KiCad.
+    assert_eq!(x("DATA"), s(&["D0", "D1", "D2", "CLK"]));
+    assert_eq!(x("OTHER"), None);
 }
 
 #[test]

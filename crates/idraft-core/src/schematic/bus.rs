@@ -1,5 +1,7 @@
 //! Bus names (KiCad syntax) and label auto-increment.
 
+use std::collections::BTreeMap;
+
 /// Most members one vector bus may have.
 const MAX_MEMBERS: u64 = 1024;
 
@@ -8,14 +10,28 @@ const MAX_MEMBERS: u64 = 1024;
 /// - `{SDA SCL}` → `SDA`, `SCL` (members may be vectors);
 /// - `I2C{SDA SCL}` → `I2C.SDA`, `I2C.SCL`.
 pub fn expand_bus(name: &str) -> Option<Vec<String>> {
+    expand_bus_with(name, &BTreeMap::new())
+}
+
+/// [`expand_bus`] with KiCad bus aliases: an alias name, bare or inside
+/// `{…}`, stands for its members.
+pub fn expand_bus_with(name: &str, aliases: &BTreeMap<String, Vec<String>>) -> Option<Vec<String>> {
     let name = name.trim();
+    let member = |m: &str| -> Vec<String> {
+        match aliases.get(m) {
+            Some(list) => list
+                .iter()
+                .flat_map(|x| expand_vector(x).unwrap_or_else(|| vec![x.clone()]))
+                .collect(),
+            None => expand_vector(m).unwrap_or_else(|| vec![m.to_string()]),
+        }
+    };
     if let Some(open) = name.find('{') {
         let inner = name[open..].strip_prefix('{')?.strip_suffix('}')?;
         let prefix = &name[..open];
         let mut out = Vec::new();
         for m in inner.split_whitespace() {
-            let members = expand_vector(m).unwrap_or_else(|| vec![m.to_string()]);
-            for x in members {
+            for x in member(m) {
                 out.push(if prefix.is_empty() {
                     x
                 } else {
@@ -23,6 +39,10 @@ pub fn expand_bus(name: &str) -> Option<Vec<String>> {
                 });
             }
         }
+        return (!out.is_empty()).then_some(out);
+    }
+    if aliases.contains_key(name) {
+        let out = member(name);
         return (!out.is_empty()).then_some(out);
     }
     expand_vector(name)

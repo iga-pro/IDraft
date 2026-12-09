@@ -217,7 +217,11 @@ fn unsupported_items_are_counted() {
     assert_eq!(count("rule_area"), 1);
     assert_eq!(count("directive_label"), 2);
     assert_eq!(count("graphic"), 1);
-    assert_eq!(count("bus_alias"), 1);
+    assert_eq!(count("bus_alias"), 0, "bus aliases are read");
+    assert_eq!(
+        f.bus_aliases,
+        [("DATA".to_string(), vec!["D0".to_string(), "D1".to_string()])]
+    );
     assert_eq!(f.texts.len(), 1);
     assert!(f.warnings.is_empty(), "{:?}", f.warnings);
 }

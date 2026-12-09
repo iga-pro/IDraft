@@ -2,6 +2,8 @@
 //!
 //! Every object that is drawn on a sheet names that sheet in `sheet`.
 
+use std::collections::BTreeMap;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -246,6 +248,9 @@ pub struct SchematicSettings {
     /// Rule levels, the pin conflict matrix and exclusions.
     #[serde(default)]
     pub erc: super::erc::ErcSettings,
+    /// KiCad bus aliases: a name that stands for a list of members.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub bus_aliases: BTreeMap<String, Vec<String>>,
 }
 
 impl Default for SchematicSettings {
@@ -254,6 +259,7 @@ impl Default for SchematicSettings {
             grid: DEFAULT_GRID,
             annotation: AnnotationSettings::default(),
             erc: super::erc::ErcSettings::default(),
+            bus_aliases: BTreeMap::new(),
         }
     }
 }

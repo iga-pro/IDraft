@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::bus::expand_bus;
+use super::bus::expand_bus_with;
 use super::geom::{lib_of, on_interior, unit_matches};
 use super::model::LabelKind;
 use super::units::{Nm, Pt};
@@ -557,6 +557,15 @@ impl Connectivity {
         }
         let n = index.len();
         let mut keys: HashMap<Key, usize> = HashMap::new();
+        let aliases = doc
+            .entities
+            .values()
+            .find_map(|e| match e {
+                Entity::SchematicSettings(s) => Some(s.bus_aliases.clone()),
+                _ => None,
+            })
+            .unwrap_or_default();
+        let expand_bus = |name: &str| expand_bus_with(name, &aliases);
         let mut uf = Uf::new(n);
         let mut key = |k: Key, uf: &mut Uf| -> usize {
             let next = n + keys.len();

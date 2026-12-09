@@ -40,6 +40,8 @@ pub struct SchFile {
     pub symbol_instances: Vec<SchInstance>,
     /// Page numbers of sheets, kept in the root file.
     pub sheet_instances: Vec<SchPage>,
+    /// `(bus_alias "NAME" (members …))`: name → members.
+    pub bus_aliases: Vec<(String, Vec<String>)>,
     /// Items this reader understands but IDraft does not import, by kind.
     pub skipped: Vec<SkippedItems>,
     pub warnings: Vec<String>,
@@ -217,7 +219,20 @@ pub fn parse_schematic(text: &str) -> Result<SchFile, ParseError> {
                 f.symbol_instances = item.find_all("path").map(instance).collect();
             }
             "sheet_instances" => f.sheet_instances = item.find_all("path").map(page).collect(),
-            "image" | "table" | "text_box" | "rule_area" | "bus_alias" | "embedded_files" => {
+            "bus_alias" => f.bus_aliases.push((
+                item.str_at(1).unwrap_or_default().to_string(),
+                item.find("members")
+                    .map(|m| {
+                        m.items()
+                            .iter()
+                            .skip(1)
+                            .filter_map(Sexpr::as_str)
+                            .map(String::from)
+                            .collect()
+                    })
+                    .unwrap_or_default(),
+            )),
+            "image" | "table" | "text_box" | "rule_area" | "embedded_files" => {
                 *skipped.entry(head).or_default() += 1;
             }
             "directive_label" | "netclass_flag" => {

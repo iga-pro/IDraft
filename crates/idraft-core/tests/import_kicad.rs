@@ -282,7 +282,6 @@ fn skipped_items_reported() {
         ("rule_area", 1),
         ("directive_label", 2),
         ("graphic", 1),
-        ("bus_alias", 1),
     ] {
         assert!(
             s.contains(&("skipped.kicad_sch".into(), kind.into(), n)),
@@ -379,4 +378,13 @@ fn agent_cannot_discard_unsaved_work() {
         .unwrap_err();
     assert_eq!(err.code, ErrorCode::UnsavedChanges);
     assert_eq!(e.state().project.unwrap().name, "Edited");
+}
+
+#[test]
+fn bus_alias_carries_members_through_a_sheet_pin() {
+    let (mut e, r) = imported("alias.kicad_sch");
+    assert!(skipped(&r).iter().all(|(_, k, _)| k != "bus_alias"), "{r}");
+    let n = nets(&mut e);
+    net_of(&n, &["R1.1", "R10.1"]);
+    net_of(&n, &["R11.1", "R2.1"]);
 }

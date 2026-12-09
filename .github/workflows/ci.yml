@@ -138,3 +138,44 @@ jobs:
         env:
           WEBKIT_DISABLE_COMPOSITING_MODE: '1'
         run: xvfb-run -a pnpm e2e
+
+  # KiCad's demo projects import with the same nets as KiCad 10 itself
+  # reports (kicad-cli). Neither the demos nor the netlists are stored here.
+  kicad-demos:
+    name: KiCad demo import
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 .
+          git remote add origin "$REPO"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
+          git checkout -q --force FETCH_HEAD
+          git log -1 --format='Checked out %H'
+
+      - name: KiCad 10
+        run: |
+          sudo add-apt-repository -y ppa:kicad/kicad-10.0-releases
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends kicad
+          kicad-cli version
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: KiCad demos cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/idraft-kicad-demos/10.0.8/kicad-10.0.8-demos.tar.gz
+          key: kicad-demos-10.0.8
+      - name: Reference netlists
+        run: scripts/kicad-demos.sh ~/.cache/idraft-kicad-demos/10.0.8 >> "$GITHUB_ENV"
+      - name: Import acceptance
+        run: |
+          test -n "${IDRAFT_KICAD_NETLISTS:-}"
+          cargo test --release -p idraft-core --test kicad_demos -- --ignored --nocapture

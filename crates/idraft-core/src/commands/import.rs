@@ -126,6 +126,7 @@ struct Importer {
     /// Skipped items, merged per (file, kind).
     skipped: BTreeMap<(String, String), (usize, String)>,
     pages: BTreeSet<u32>,
+    aliases: BTreeMap<String, Vec<String>>,
 }
 
 impl Importer {
@@ -144,6 +145,7 @@ impl Importer {
             uses: BTreeMap::new(),
             skipped: BTreeMap::new(),
             pages: BTreeSet::new(),
+            aliases: BTreeMap::new(),
         }
     }
 
@@ -168,6 +170,17 @@ impl Importer {
         }
         for s in &f.skipped {
             self.skip(label, &s.kind, s.count, skip_note(&s.kind));
+        }
+        for (name, members) in &f.bus_aliases {
+            match self.aliases.get(name) {
+                Some(old) if old != members => self.report.warnings.push(format!(
+                    "{label}: bus alias `{name}` differs from an earlier file's; the first one is kept"
+                )),
+                Some(_) => {}
+                None => {
+                    self.aliases.insert(name.clone(), members.clone());
+                }
+            }
         }
         for name in &f.local_power {
             self.report.warnings.push(format!(
@@ -495,6 +508,12 @@ impl Importer {
     }
 
     fn finish(&mut self) -> ImportReport {
+        let aliases = std::mem::take(&mut self.aliases);
+        for e in self.doc.entities.values_mut() {
+            if let Entity::SchematicSettings(s) = e {
+                s.bus_aliases = aliases.clone();
+            }
+        }
         let mut r = std::mem::take(&mut self.report);
         for e in self.doc.entities.values() {
             match e {
@@ -559,7 +578,6 @@ fn skip_note(kind: &str) -> String {
         "rule_area" => "rule areas are not imported",
         "directive_label" => "net class directive labels are not imported",
         "graphic" => "drawn lines and shapes are not imported",
-        "bus_alias" => "bus aliases are not imported; buses that use them have no members",
         "embedded_files" => "files embedded in the schematic are not imported",
         "simulation" => "simulation fields are not imported",
         _ => "not imported",

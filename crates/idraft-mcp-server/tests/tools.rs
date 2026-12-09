@@ -1,7 +1,14 @@
 use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::sync::Arc;
 
 use idraft_core::engine::Engine;
 use idraft_core::history::Origin;
+use idraft_core::library::{
+    FootprintDetails, JobId, JobStatus, LibraryApi, LibraryOverview, ModelFetch, SearchRequest,
+    SearchResponse, SourceId, SymbolDetails,
+};
+use idraft_core::{CoreError, ErrorCode};
 use idraft_mcp_server::{IdraftServer, SharedEngine};
 use rmcp::ServiceExt;
 use rmcp::model::{
@@ -14,7 +21,11 @@ use serde_json::{Value, json};
 type Client = RunningService<RoleClient, ClientConfig>;
 
 async fn connect() -> (Client, SharedEngine) {
-    let engine = SharedEngine::new(Engine::new());
+    connect_with(Engine::new()).await
+}
+
+async fn connect_with(engine: Engine) -> (Client, SharedEngine) {
+    let engine = SharedEngine::new(engine);
     let (server_t, client_t) = tokio::io::duplex(1 << 16);
     let server = IdraftServer::new(engine.clone());
     tokio::spawn(async move {
@@ -87,7 +98,8 @@ async fn tools_match_registry_exactly() {
 
 #[tokio::test]
 async fn every_tool_callable() {
-    let (client, engine) = connect().await;
+    let (client, engine) =
+        connect_with(Engine::new().with_library(Arc::new(PartsLib::new()))).await;
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("board.idraft");
     let file = file.to_string_lossy();
@@ -112,6 +124,52 @@ async fn every_tool_callable() {
     for (name, args) in calls {
         call_ok(&client, name, args).await;
         called.insert(name);
+    }
+    let mut sch = |name: &'static str| {
+        called.insert(name);
+        name
+    };
+    let r = call_ok(
+        &client,
+        sch("sch_add_symbol"),
+        json!({"lib_id": "Basic:R", "at": [50.8, 50.8]}),
+    )
+    .await;
+    let id = r["result"]["id"].clone();
+    let steps = [
+        (
+            sch("sch_add_power"),
+            json!({"name": "GND", "at": [50.8, 63.5]}),
+        ),
+        (
+            sch("sch_set_property"),
+            json!({"id": id, "key": "Value", "value": "10k"}),
+        ),
+        (
+            sch("sch_add_wire"),
+            json!({"points": [[50.8, 46.99], [50.8, 38.1]]}),
+        ),
+        (sch("sch_move"), json!({"ids": [id], "delta": [2.54, 0]})),
+        (sch("sch_rotate"), json!({"ids": [id], "angle": 90})),
+        (sch("sch_mirror"), json!({"ids": [id], "axis": "y"})),
+        (sch("sch_list_sheets"), json!({})),
+        (sch("sch_update_symbols"), json!({"apply": false})),
+    ];
+    for (name, args) in steps {
+        call_ok(&client, name, args).await;
+    }
+    let s = call_ok(&client, sch("sch_add_sheet"), json!({"name": "Power"})).await;
+    let sheet = s["result"]["sheet_id"].clone();
+    for (name, args) in [
+        (
+            sch("sch_rename_sheet"),
+            json!({"sheet": sheet, "name": "PSU"}),
+        ),
+        (sch("sch_set_sheet"), json!({"sheet": sheet, "frame": "A3"})),
+        (sch("sch_delete"), json!({"ids": [id]})),
+        (sch("sch_delete_sheet"), json!({"sheet": sheet})),
+    ] {
+        call_ok(&client, name, args).await;
     }
     // Library tools need a library service; `library_tools_callable` in the
     // desktop crate's MCP tests calls each of them against a real index.
@@ -252,4 +310,79 @@ async fn library_tool_without_service_is_a_tool_error() {
     let r = call(&client, "library_search", json!({"query": "R"})).await;
     assert_eq!(r.is_error, Some(true));
     assert_eq!(r.structured_content.unwrap()["code"], "library_unavailable");
+}
+
+/// A component library with the hand-written `Basic` symbols of
+/// `idraft-kicad`'s fixtures, and their `GND` as `power:GND`.
+struct PartsLib {
+    symbols: Vec<(String, idraft_kicad::symbol::Symbol)>,
+}
+
+impl PartsLib {
+    fn new() -> Self {
+        let file = idraft_kicad::symbol::parse_symbol_file(include_str!(
+            "../../idraft-kicad/tests/fixtures/symbols/Basic.kicad_sym"
+        ))
+        .unwrap();
+        let mut symbols: Vec<_> = file
+            .symbols
+            .iter()
+            .map(|s| (format!("Basic:{}", s.name), s.clone()))
+            .collect();
+        let gnd = file
+            .symbols
+            .iter()
+            .find(|s| s.name == "GND")
+            .unwrap()
+            .clone();
+        symbols.push(("power:GND".into(), gnd));
+        PartsLib { symbols }
+    }
+}
+
+fn unsupported() -> CoreError {
+    CoreError::new(ErrorCode::NotFound, "not in the test library")
+}
+
+impl LibraryApi for PartsLib {
+    fn list(&self) -> Result<LibraryOverview, CoreError> {
+        Ok(LibraryOverview::default())
+    }
+    fn install_official(&self, _: Option<String>) -> Result<JobId, CoreError> {
+        Err(unsupported())
+    }
+    fn add_folder(&self, _: PathBuf) -> Result<JobId, CoreError> {
+        Err(unsupported())
+    }
+    fn refresh(&self, _: Option<SourceId>) -> Result<JobId, CoreError> {
+        Err(unsupported())
+    }
+    fn remove(&self, _: SourceId) -> Result<(), CoreError> {
+        Err(unsupported())
+    }
+    fn job(&self, _: JobId) -> Result<JobStatus, CoreError> {
+        Err(unsupported())
+    }
+    fn search(&self, _: &SearchRequest) -> Result<SearchResponse, CoreError> {
+        Ok(SearchResponse::default())
+    }
+    fn symbol(&self, id: &str) -> Result<SymbolDetails, CoreError> {
+        let (_, symbol) = self
+            .symbols
+            .iter()
+            .find(|(i, _)| i == id)
+            .ok_or_else(unsupported)?;
+        Ok(SymbolDetails {
+            id: id.into(),
+            library: id.split_once(':').unwrap().0.into(),
+            views: vec![],
+            symbol: symbol.clone(),
+        })
+    }
+    fn footprint(&self, _: &str) -> Result<FootprintDetails, CoreError> {
+        Err(unsupported())
+    }
+    fn fetch_model(&self, _: &str) -> Result<ModelFetch, CoreError> {
+        Err(unsupported())
+    }
 }

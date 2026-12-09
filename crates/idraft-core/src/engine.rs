@@ -286,6 +286,11 @@ impl Engine {
         Ok(())
     }
 
+    /// The open project's document, read-only.
+    pub fn document(&self) -> Option<&Document> {
+        self.session.doc.as_ref()
+    }
+
     pub fn state(&self) -> EngineState {
         let h = &self.session.history;
         EngineState {

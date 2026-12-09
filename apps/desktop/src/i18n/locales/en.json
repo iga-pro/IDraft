@@ -91,6 +91,62 @@
     "library_fetch_model": {
       "title": "Download 3D model",
       "description": "Download the 3D model of a footprint."
+    },
+    "sch_add_sheet": {
+      "title": "Add sheet",
+      "description": "Add a sheet under another sheet."
+    },
+    "sch_rename_sheet": {
+      "title": "Rename sheet",
+      "description": "Rename a schematic sheet."
+    },
+    "sch_set_sheet": {
+      "title": "Sheet settings",
+      "description": "Change a sheet's paper size and title block."
+    },
+    "sch_delete_sheet": {
+      "title": "Delete sheet",
+      "description": "Delete a sheet with everything on it and its child sheets."
+    },
+    "sch_list_sheets": {
+      "title": "List sheets",
+      "description": "Show the schematic's sheets as a tree."
+    },
+    "sch_add_symbol": {
+      "title": "Place part",
+      "description": "Place a part from the component library."
+    },
+    "sch_add_power": {
+      "title": "Place power symbol",
+      "description": "Place a power symbol such as GND or +3V3."
+    },
+    "sch_set_property": {
+      "title": "Set field",
+      "description": "Change a part's value, footprint or other field."
+    },
+    "sch_update_symbols": {
+      "title": "Update symbols from library",
+      "description": "Compare the project's symbols with the libraries and update them."
+    },
+    "sch_move": {
+      "title": "Move",
+      "description": "Move objects; attached wires follow."
+    },
+    "sch_rotate": {
+      "title": "Rotate",
+      "description": "Rotate objects by 90°."
+    },
+    "sch_mirror": {
+      "title": "Mirror",
+      "description": "Mirror objects left/right or up/down."
+    },
+    "sch_delete": {
+      "title": "Delete",
+      "description": "Delete objects from the sheet."
+    },
+    "sch_add_wire": {
+      "title": "Draw wire",
+      "description": "Draw a wire through points."
     }
   },
   "actions": {

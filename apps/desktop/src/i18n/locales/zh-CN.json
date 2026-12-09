@@ -91,6 +91,62 @@
     "library_fetch_model": {
       "title": "下载 3D 模型",
       "description": "下载封装的 3D 模型。"
+    },
+    "sch_add_sheet": {
+      "title": "添加图纸",
+      "description": "在另一张图纸下添加子图纸。"
+    },
+    "sch_rename_sheet": {
+      "title": "重命名图纸",
+      "description": "重命名原理图图纸。"
+    },
+    "sch_set_sheet": {
+      "title": "图纸设置",
+      "description": "更改图纸尺寸和标题栏。"
+    },
+    "sch_delete_sheet": {
+      "title": "删除图纸",
+      "description": "删除图纸及其内容和子图纸。"
+    },
+    "sch_list_sheets": {
+      "title": "图纸列表",
+      "description": "以树形显示原理图图纸。"
+    },
+    "sch_add_symbol": {
+      "title": "放置元件",
+      "description": "从元件库放置元件。"
+    },
+    "sch_add_power": {
+      "title": "放置电源符号",
+      "description": "放置 GND、+3V3 等电源符号。"
+    },
+    "sch_set_property": {
+      "title": "设置字段",
+      "description": "更改元件的值、封装或其他字段。"
+    },
+    "sch_update_symbols": {
+      "title": "从库更新符号",
+      "description": "将项目中的符号与库比较并更新。"
+    },
+    "sch_move": {
+      "title": "移动",
+      "description": "移动对象，连接的导线随之移动。"
+    },
+    "sch_rotate": {
+      "title": "旋转",
+      "description": "将对象旋转 90°。"
+    },
+    "sch_mirror": {
+      "title": "镜像",
+      "description": "左右或上下镜像对象。"
+    },
+    "sch_delete": {
+      "title": "删除",
+      "description": "从图纸删除对象。"
+    },
+    "sch_add_wire": {
+      "title": "绘制导线",
+      "description": "通过各点绘制导线。"
     }
   },
   "actions": {

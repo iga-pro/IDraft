@@ -21,6 +21,7 @@ dirs = "6"
 thiserror.workspace = true
 
 [dev-dependencies]
+idraft-kicad = { path = "../idraft-kicad" }
 rmcp = { version = "3.12", default-features = false, features = ["server", "client", "base64", "transport-streamable-http-server", "transport-streamable-http-client-reqwest", "reqwest"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-util"] }
 tempfile.workspace = true

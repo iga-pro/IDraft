@@ -15,7 +15,7 @@ use crate::engine::{Ctx, ProjectInfo};
 use crate::error::{CoreError, ErrorCode};
 use crate::model::{Document, Entity, EntityId};
 use crate::registry::{CommandKind, Registry, TypedCommand};
-use crate::schematic::geom::readable;
+use crate::schematic::geom::{compose_mirror, readable};
 use crate::schematic::model::{
     BusEntry, Field, Frame, Junction, Label, LabelKind, LabelShape, LibSymbol, NoConnect,
     SchematicSettings, Sheet, SheetPin, SheetSymbol, SymbolInstance, Text, TitleBlock, Wire,
@@ -303,14 +303,20 @@ impl Importer {
                 None => (None, s.unit),
             };
             let rot = rot_of(s.at[2]);
-            let transform = Transform {
-                at: Pt::from_mm([s.at[0], s.at[1]]),
+            // KiCad turns first, then mirrors; IDraft mirrors first.
+            let (srot, mirror) = compose_mirror(
                 rot,
-                mirror: match s.mirror.as_deref() {
+                Mirror::None,
+                match s.mirror.as_deref() {
                     Some("x") => Mirror::X,
                     Some("y") => Mirror::Y,
                     _ => Mirror::None,
                 },
+            );
+            let transform = Transform {
+                at: Pt::from_mm([s.at[0], s.at[1]]),
+                rot: srot,
+                mirror,
             };
             let mut fields = Vec::new();
             for p in &s.properties {

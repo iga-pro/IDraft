@@ -388,3 +388,20 @@ fn bus_alias_carries_members_through_a_sheet_pin() {
     net_of(&n, &["R1.1", "R10.1"]);
     net_of(&n, &["R11.1", "R2.1"]);
 }
+
+#[test]
+fn rotated_mirrored_symbol_turns_before_it_flips() {
+    // KiCad turns a symbol first, then mirrors it: at 90° with `(mirror x)`
+    // pin 1 of `Fix:R` (3.81 mm above the centre) lands 3.81 mm to the left.
+    let text = std::fs::read_to_string(sch("v6.kicad_sch"))
+        .unwrap()
+        .replace("(at 40 50 0) (mirror x)", "(at 40 50 90) (mirror x)")
+        .replace("(xy 40 46.19) (xy 40 40)", "(xy 36.19 50) (xy 40 40)");
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("turned.kicad_sch");
+    std::fs::write(&path, text).unwrap();
+    let mut e = Engine::new();
+    import(&mut e, &path);
+    let n = nets(&mut e);
+    assert_eq!(net_of(&n, &["R7.1"]), set(&["/X"]));
+}

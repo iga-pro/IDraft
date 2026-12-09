@@ -18,6 +18,8 @@ struct Route {
     status: u16,
     body: Vec<u8>,
     delay: Duration,
+    /// Claim this many extra bytes, then close: a connection cut mid-body.
+    missing: usize,
 }
 
 /// Serves fixed responses on 127.0.0.1; unknown paths get 404.
@@ -56,12 +58,13 @@ impl Server {
                         status: 404,
                         body: b"not found".to_vec(),
                         delay: Duration::ZERO,
+                        missing: 0,
                     });
                     std::thread::sleep(route.delay);
                     let head = format!(
                         "HTTP/1.1 {} X\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                         route.status,
-                        route.body.len()
+                        route.body.len() + route.missing
                     );
                     let _ = stream.write_all(head.as_bytes());
                     let _ = stream.write_all(&route.body);
@@ -82,6 +85,24 @@ impl Server {
                 status,
                 body: body.into(),
                 delay,
+                missing: 0,
+            },
+        );
+    }
+
+    /// Sends the first half of `body` under a Content-Length for all of it,
+    /// then closes the connection.
+    pub fn cut_route(&self, path: &str, body: impl Into<Vec<u8>>) {
+        let mut body = body.into();
+        let missing = body.len() - body.len() / 2;
+        body.truncate(body.len() / 2);
+        self.routes.lock().unwrap().insert(
+            path.to_string(),
+            Route {
+                status: 200,
+                body,
+                delay: Duration::ZERO,
+                missing,
             },
         );
     }

@@ -120,6 +120,36 @@ fn failed_download_keeps_previous_index() {
 }
 
 #[test]
+fn connection_cut_mid_download_keeps_previous_index() {
+    let server = Server::start();
+    server.serve_official("10.0.8");
+    for repo in ["kicad-symbols", "kicad-footprints"] {
+        server.route(
+            &common::archive_path(repo, "10.0.9"),
+            200,
+            common::kicad_archive(repo, "10.0.9"),
+        );
+    }
+    server.cut_route(
+        &common::archive_path("kicad-footprints", "10.0.9"),
+        common::kicad_archive("kicad-footprints", "10.0.9"),
+    );
+    let (tmp, lib) = open(&server);
+    assert_eq!(install(&lib, None).state, JobState::Done);
+
+    let st = install(&lib, Some("10.0.9"));
+    assert_eq!(st.state, JobState::Failed);
+    let error = st.error.unwrap();
+    assert!(error.contains("127.0.0.1"), "{error}");
+
+    let sources = lib.list().unwrap().sources;
+    assert_eq!(sources.len(), 1);
+    assert_eq!(sources[0].version.as_deref(), Some("10.0.8"));
+    assert_eq!((sources[0].symbols, sources[0].footprints), (15, 8));
+    assert!(leftovers(&tmp.path().join("tmp")).is_empty());
+}
+
+#[test]
 fn update_available_from_tags() {
     let server = Server::start();
     server.serve_official("10.0.8");

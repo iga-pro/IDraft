@@ -1,6 +1,7 @@
 //! IDraft desktop shell: a thin Tauri layer over `idraft-core`.
 
 pub mod cli;
+pub mod connect;
 mod headless;
 mod integrity;
 mod ipc;
@@ -126,6 +127,8 @@ pub fn run() {
             ipc::mcp_status,
             ipc::mcp_set,
             ipc::mcp_new_token,
+            ipc::connect_snippets,
+            ipc::connect_install,
         ])
         .run(tauri::generate_context!())
         .expect("error while running IDraft");

@@ -56,14 +56,21 @@ pub(crate) fn epoch_ms(t: SystemTime) -> u64 {
 }
 
 impl Activity {
-    pub(crate) fn record(&self, mut entry: ActivityEntry, wall: SystemTime, mono: Instant) {
+    /// Stamps `entry` with `wall`, stores it and returns the stamped copy.
+    pub(crate) fn record(
+        &self,
+        mut entry: ActivityEntry,
+        wall: SystemTime,
+        mono: Instant,
+    ) -> ActivityEntry {
         entry.at_ms = epoch_ms(wall);
         let mut s = self.state.lock().expect("activity lock poisoned");
         s.seen.insert(entry.client.clone(), Seen { wall, mono });
         if s.feed.len() == FEED_LEN {
             s.feed.pop_front();
         }
-        s.feed.push_back(entry);
+        s.feed.push_back(entry.clone());
+        entry
     }
 
     /// The last [`FEED_LEN`] agent calls, oldest first.

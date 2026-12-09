@@ -158,3 +158,22 @@ fn abort_by_person_notifies_listeners() {
     assert_eq!(events[0].origin, Origin::Human);
     assert!(!events[0].state.transaction_open);
 }
+
+#[test]
+fn agent_events_carry_their_activity_entry() {
+    let shared = SharedEngine::new(Engine::new());
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sink = seen.clone();
+    shared.subscribe(move |e| sink.lock().unwrap().push(e.activity.clone()));
+    let agent = Origin::Agent {
+        session: "claude-code".into(),
+    };
+    let _ = shared.execute("project_new", json!({"name": "a"}), agent);
+    let _ = shared.execute("project_new", json!({"name": "b"}), Origin::Human);
+    let seen = seen.lock().unwrap();
+    let entry = seen[0].as_ref().expect("agent event has an entry");
+    assert_eq!(entry.client, "claude-code");
+    assert_eq!(entry.tool, "project_new");
+    assert!(entry.at_ms > 0);
+    assert_eq!(seen[1], None);
+}

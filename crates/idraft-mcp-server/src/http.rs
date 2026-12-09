@@ -2,6 +2,9 @@
 
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 use axum::Router;
 use axum::extract::{Request, State};
@@ -31,9 +34,29 @@ pub struct ServerHandle {
     pub port: u16,
     cancel: CancellationToken,
     task: tokio::task::JoinHandle<()>,
+    activity: Arc<LastRequest>,
+}
+
+/// Milliseconds since `start` of the most recent HTTP request.
+struct LastRequest {
+    start: Instant,
+    ms: AtomicU64,
+}
+
+impl LastRequest {
+    fn touch(&self) {
+        let ms = self.start.elapsed().as_millis() as u64;
+        self.ms.store(ms, Ordering::Relaxed);
+    }
 }
 
 impl ServerHandle {
+    /// Time since the last HTTP request of any kind (or since start).
+    pub fn idle_for(&self) -> Duration {
+        let last = Duration::from_millis(self.activity.ms.load(Ordering::Relaxed));
+        self.activity.start.elapsed().saturating_sub(last)
+    }
+
     pub async fn shutdown(self) {
         self.cancel.cancel();
         let _ = self.task.await;
@@ -45,7 +68,15 @@ fn same(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-async fn require_token(State(token): State<String>, req: Request, next: Next) -> Response {
+#[derive(Clone)]
+struct Guard {
+    token: Arc<str>,
+    activity: Arc<LastRequest>,
+}
+
+async fn require_token(State(guard): State<Guard>, req: Request, next: Next) -> Response {
+    guard.activity.touch();
+    let token = &guard.token;
     let ok = req
         .headers()
         .get(header::AUTHORIZATION)
@@ -81,6 +112,14 @@ pub async fn serve(engine: SharedEngine, cfg: &McpConfig) -> Result<ServerHandle
         .map_err(|e| ServeError::Io(e.to_string()))?
         .port();
 
+    let activity = Arc::new(LastRequest {
+        start: Instant::now(),
+        ms: AtomicU64::new(0),
+    });
+    let guard = Guard {
+        token: cfg.token.as_str().into(),
+        activity: activity.clone(),
+    };
     let cancel = CancellationToken::new();
     let config = StreamableHttpServerConfig::default()
         .with_allowed_origins([
@@ -94,13 +133,9 @@ pub async fn serve(engine: SharedEngine, cfg: &McpConfig) -> Result<ServerHandle
             Default::default(),
             config,
         );
-    let router =
-        Router::new()
-            .route_service("/mcp", service)
-            .layer(middleware::from_fn_with_state(
-                cfg.token.clone(),
-                require_token,
-            ));
+    let router = Router::new()
+        .route_service("/mcp", service)
+        .layer(middleware::from_fn_with_state(guard, require_token));
 
     let stop = cancel.clone();
     let task = tokio::spawn(async move {
@@ -108,5 +143,10 @@ pub async fn serve(engine: SharedEngine, cfg: &McpConfig) -> Result<ServerHandle
             .with_graceful_shutdown(async move { stop.cancelled_owned().await })
             .await;
     });
-    Ok(ServerHandle { port, cancel, task })
+    Ok(ServerHandle {
+        port,
+        cancel,
+        task,
+        activity,
+    })
 }

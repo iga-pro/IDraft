@@ -31,6 +31,12 @@ serde.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 tauri-plugin-updater = "2"
+tauri-plugin-single-instance = "2"
+idraft-mcp-server = { path = "../../../crates/idraft-mcp-server" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time", "net", "io-util"] }
+
+[dev-dependencies]
+rmcp = { version = "3.12", default-features = false, features = ["client", "transport-streamable-http-client-reqwest", "reqwest"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_Console"] }

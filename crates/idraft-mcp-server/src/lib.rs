@@ -11,7 +11,7 @@ mod shared;
 pub mod tools;
 
 pub use activity::{Activity, ActivityEntry, ClientPresence};
-pub use config::{CONFIG_FILE, DEFAULT_PORT, McpConfig};
+pub use config::{APP_IDENTIFIER, CONFIG_FILE, DEFAULT_PORT, McpConfig, app_data_dir};
 pub use http::{ServeError, ServerHandle, serve};
 pub use server::{GUIDE_URI, IdraftServer, STATE_URI, UNNAMED_AGENT};
 pub use shared::{EngineEvent, SharedEngine};

@@ -25,6 +25,8 @@ pub struct EngineEvent {
     pub error: Option<CoreError>,
     pub changed: Vec<Target>,
     pub state: EngineState,
+    /// The feed entry recorded for an agent's call; `None` otherwise.
+    pub activity: Option<ActivityEntry>,
 }
 
 type Listener = Arc<dyn Fn(&EngineEvent) + Send + Sync>;
@@ -69,8 +71,8 @@ impl SharedEngine {
             let result = engine.execute(id, params.clone(), origin.clone());
             (result, engine.state())
         };
-        if let Origin::Agent { session } = &origin {
-            self.inner.activity.record(
+        let activity = if let Origin::Agent { session } = &origin {
+            Some(self.inner.activity.record(
                 ActivityEntry {
                     at_ms: 0,
                     client: session.clone(),
@@ -81,8 +83,10 @@ impl SharedEngine {
                 },
                 wall,
                 mono,
-            );
-        }
+            ))
+        } else {
+            None
+        };
         self.emit(&EngineEvent {
             origin,
             command: id.to_string(),
@@ -93,6 +97,7 @@ impl SharedEngine {
                 .map(|o| o.changed.clone())
                 .unwrap_or_default(),
             state,
+            activity,
         });
         result
     }
@@ -127,6 +132,7 @@ impl SharedEngine {
             error: None,
             changed,
             state,
+            activity: None,
         });
         Ok(())
     }
@@ -183,6 +189,7 @@ impl SharedEngine {
             error: None,
             changed,
             state,
+            activity: None,
         });
     }
 

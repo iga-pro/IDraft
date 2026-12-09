@@ -6,25 +6,72 @@ pub fn version_line() -> String {
     format!("IDraft {}", env!("CARGO_PKG_VERSION"))
 }
 
-const HELP: &str = "\
+pub const HELP: &str = "\
 Usage: idraft [OPTIONS]
 
 Options:
-  --version    Print the version and exit
-  --selftest   Check this installation and exit (0 = ok, 1 = problems)
-  --help       Print this help and exit";
+  --version            Print the version and exit
+  --selftest           Check this installation and exit (0 = ok, 1 = problems)
+  --headless           Run only the MCP server for AI agents, without a window
+                       (exit codes: 3 = port in use, 4 = MCP turned off in settings)
+  --idle-exit <secs>   With --headless: exit after <secs> without requests
+  --help               Print this help and exit";
+
+/// What the command line asks for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Mode {
+    Gui,
+    Version,
+    Selftest,
+    Help,
+    Headless { idle_exit: Option<u64> },
+    Invalid(String),
+}
+
+/// Parses the arguments (the first is the program name). Arguments that do
+/// not start with `--` are left to the GUI.
+pub fn parse(args: &[String]) -> Mode {
+    let mut flags = Vec::new();
+    let mut idle_exit = None;
+    let mut it = args.iter().skip(1);
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--idle-exit" => match it.next().map(|v| v.parse::<u64>()) {
+                Some(Ok(secs)) if secs > 0 => idle_exit = Some(secs),
+                _ => return Mode::Invalid("--idle-exit needs a number of seconds above 0".into()),
+            },
+            f if f.starts_with("--") => flags.push(f),
+            _ => {}
+        }
+    }
+    match (flags.as_slice(), idle_exit) {
+        ([], None) => Mode::Gui,
+        (["--headless"], idle_exit) => Mode::Headless { idle_exit },
+        (_, Some(_)) if !flags.contains(&"--headless") => {
+            Mode::Invalid("--idle-exit only works with --headless".into())
+        }
+        (["--version"], None) => Mode::Version,
+        (["--selftest"], None) => Mode::Selftest,
+        (["--help"], None) => Mode::Help,
+        ([one], None) => Mode::Invalid(format!("unknown option: {one}")),
+        _ => Mode::Invalid(format!("options cannot be combined: {}", flags.join(" "))),
+    }
+}
 
 /// Handles CLI flags. Returns `Some(exit_code)` when the process should exit,
 /// `None` to start the GUI.
 pub fn run_cli(args: &[String]) -> Option<i32> {
-    let flag = args.iter().skip(1).find(|a| a.starts_with("--"))?;
-    attach_console();
-    match flag.as_str() {
-        "--version" => {
+    let mode = parse(args);
+    if mode != Mode::Gui {
+        attach_console();
+    }
+    match mode {
+        Mode::Gui => None,
+        Mode::Version => {
             println!("{}", version_line());
             Some(0)
         }
-        "--selftest" => {
+        Mode::Selftest => {
             println!("{}", version_line());
             let results = selftest::run();
             for r in &results {
@@ -36,12 +83,15 @@ pub fn run_cli(args: &[String]) -> Option<i32> {
             }
             Some(if results.iter().all(|r| r.ok) { 0 } else { 1 })
         }
-        "--help" => {
+        Mode::Help => {
             println!("{HELP}");
             Some(0)
         }
-        other => {
-            eprintln!("unknown option: {other}\n\n{HELP}");
+        Mode::Headless { idle_exit } => Some(crate::headless::run(
+            idle_exit.map(std::time::Duration::from_secs),
+        )),
+        Mode::Invalid(why) => {
+            eprintln!("{why}\n\n{HELP}");
             Some(2)
         }
     }

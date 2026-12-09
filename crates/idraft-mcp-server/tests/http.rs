@@ -137,3 +137,17 @@ async fn shutdown_frees_port() {
     tokio::time::sleep(Duration::from_millis(50)).await;
     std::net::TcpListener::bind(("127.0.0.1", port)).expect("port is free again");
 }
+
+#[tokio::test]
+async fn idle_time_resets_on_any_request() {
+    let (handle, cfg, _) = start().await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(handle.idle_for() >= Duration::from_millis(250));
+    // Even a rejected request proves a client is around.
+    raw_status(handle.port, &[]).await;
+    assert!(handle.idle_for() < Duration::from_millis(200));
+    let auth = format!("Bearer {}", cfg.token);
+    raw_status(handle.port, &[("Authorization", &auth)]).await;
+    assert!(handle.idle_for() < Duration::from_millis(200));
+    handle.shutdown().await;
+}

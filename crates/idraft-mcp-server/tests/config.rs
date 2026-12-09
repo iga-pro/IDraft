@@ -67,3 +67,15 @@ fn missing_dir_is_created() {
     McpConfig::load_or_create(&nested).unwrap();
     assert!(nested.join("mcp.json").exists());
 }
+
+#[test]
+fn data_dir_honours_override() {
+    let dir = tempfile::tempdir().unwrap();
+    // SAFETY: this test binary does not read the variable concurrently
+    // elsewhere; it is set before any thread that reads it.
+    unsafe { std::env::set_var("IDRAFT_DATA_DIR", dir.path()) };
+    assert_eq!(idraft_mcp_server::app_data_dir().unwrap(), dir.path());
+    unsafe { std::env::remove_var("IDRAFT_DATA_DIR") };
+    let default = idraft_mcp_server::app_data_dir().unwrap();
+    assert!(default.ends_with("ru.iga-pro.idraft"), "{default:?}");
+}

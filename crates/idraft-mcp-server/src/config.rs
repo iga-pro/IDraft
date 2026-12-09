@@ -8,6 +8,18 @@ use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_PORT: u16 = 7777;
+/// Same as the desktop app's Tauri identifier, so `idraft-mcp`, headless
+/// mode and the window share one `mcp.json`.
+pub const APP_IDENTIFIER: &str = "ru.iga-pro.idraft";
+
+/// The app data dir (Tauri's `app_data_dir`): `IDRAFT_DATA_DIR` if set,
+/// else `<OS data dir>/ru.iga-pro.idraft`.
+pub fn app_data_dir() -> Option<std::path::PathBuf> {
+    match std::env::var_os("IDRAFT_DATA_DIR") {
+        Some(dir) if !dir.is_empty() => Some(dir.into()),
+        _ => dirs::data_dir().map(|d| d.join(APP_IDENTIFIER)),
+    }
+}
 pub const CONFIG_FILE: &str = "mcp.json";
 
 /// Stored in the app data dir next to `settings.json`; read by the window,

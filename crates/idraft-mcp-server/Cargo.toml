@@ -12,3 +12,9 @@ idraft-core = { path = "../idraft-core" }
 serde.workspace = true
 serde_json.workspace = true
 tokio = { version = "1", features = ["rt", "time", "macros", "sync"] }
+rmcp = { version = "3.12", default-features = false, features = ["server", "base64"] }
+
+[dev-dependencies]
+rmcp = { version = "3.12", default-features = false, features = ["server", "client", "base64"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-util"] }
+tempfile.workspace = true

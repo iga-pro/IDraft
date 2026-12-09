@@ -283,7 +283,9 @@ fn failed_save_keeps_project_dirty() {
     let mut e = engine_with_project("A");
     run(&mut e, "project_set_name", json!({ "name": "B" }));
     let bad = dir.path().join("missing/board.idraft");
-    let err = e.execute("project_save", json!({ "path": bad }), Origin::Human).unwrap_err();
+    let err = e
+        .execute("project_save", json!({ "path": bad }), Origin::Human)
+        .unwrap_err();
     assert_eq!(err.code, ErrorCode::Io);
     let info = e.state().project.unwrap();
     assert!(info.dirty);

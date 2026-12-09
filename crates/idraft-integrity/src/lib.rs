@@ -10,6 +10,7 @@ mod manifest;
 
 pub use check::{
     SelfTarget, Verdict, check_self, current_platform, fetch_manifest, is_official_build,
-    self_target, self_target_from, sha256_bytes, sha256_file, verify, verify_update,
+    self_target, self_target_from, sha256_bytes, sha256_file, sidecar_target, verify, verify_all,
+    verify_update,
 };
 pub use manifest::{FileKind, MANIFEST_BASE, Manifest, ManifestFile, manifest_url};

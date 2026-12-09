@@ -87,6 +87,17 @@ jobs:
           ./target/debug/idraft --version
           ./target/debug/idraft --selftest
 
+      - name: MCP stdio smoke (idraft-mcp and idraft --mcp-stdio)
+        shell: bash
+        run: |
+          set -euo pipefail
+          export IDRAFT_DATA_DIR="$RUNNER_TEMP/mcp-smoke"
+          exe=""; if [ "$RUNNER_OS" = Windows ]; then exe=.exe; fi
+          node scripts/release/mcp-smoke.mjs "./target/debug/idraft-mcp$exe"
+          sleep 8
+          node scripts/release/mcp-smoke.mjs "./target/debug/idraft$exe" --mcp-stdio
+          sleep 8
+
       - name: MCP Inspector check
         if: runner.os == 'Linux'
         run: ./scripts/mcp-inspector-check.sh target/debug/idraft

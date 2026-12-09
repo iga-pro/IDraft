@@ -101,11 +101,15 @@ pub fn verify(
     actual: &str,
 ) -> Verdict {
     let actual = actual.to_ascii_lowercase();
+    // An installed binary must match the entry of the same file name, so one
+    // official binary cannot stand in for another.
+    let name = target.path.file_name().map(|n| n.to_string_lossy());
     let matches = m.version == version
         && m.files.iter().any(|f| {
             f.platform == platform
                 && f.kind == target.kind
                 && target.package.as_ref().is_none_or(|p| *p == f.package)
+                && (f.kind == FileKind::Package || name.as_deref() == Some(f.name.as_str()))
                 && f.sha256.eq_ignore_ascii_case(&actual)
         });
     if matches {
@@ -113,6 +117,42 @@ pub fn verify(
     } else {
         Verdict::Mismatch { actual }
     }
+}
+
+/// The `idraft-mcp` bridge installed next to the main binary. `None` for an
+/// AppImage: it is checked as one file, the bridge inside it included.
+pub fn sidecar_target(main: &SelfTarget) -> Option<SelfTarget> {
+    if main.kind != FileKind::Binary {
+        return None;
+    }
+    let name = format!("idraft-mcp{}", std::env::consts::EXE_SUFFIX);
+    Some(SelfTarget {
+        package: main.package.clone(),
+        kind: FileKind::Binary,
+        path: main.path.with_file_name(name),
+    })
+}
+
+/// Verifies several installed files; `None` means the file is missing.
+/// The first file that is not verified decides the verdict.
+pub fn verify_all(
+    m: &Manifest,
+    version: &str,
+    platform: &str,
+    files: &[(SelfTarget, Option<String>)],
+) -> Verdict {
+    for (target, actual) in files {
+        let verdict = match actual {
+            Some(actual) => verify(m, version, platform, target, actual),
+            None => Verdict::Mismatch {
+                actual: format!("{} is missing", target.path.display()),
+            },
+        };
+        if verdict != Verdict::Verified {
+            return verdict;
+        }
+    }
+    Verdict::Verified
 }
 
 /// Downloads a manifest. `Ok(None)` means the release does not exist (HTTP 404).
@@ -164,8 +204,21 @@ pub fn check_self(
             };
         }
     };
+    let mut files = vec![(target.clone(), Some(actual))];
+    if let Some(sidecar) = sidecar_target(target) {
+        let hash = match sha256_file(&sidecar.path) {
+            Ok(h) => Some(h),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+            Err(e) => {
+                return Verdict::Unchecked {
+                    reason: format!("cannot read {}: {e}", sidecar.path.display()),
+                };
+            }
+        };
+        files.push((sidecar, hash));
+    }
     match fetch_manifest(&manifest_url(base, version), timeout) {
-        Ok(Some(m)) => verify(&m, version, current_platform(), target, &actual),
+        Ok(Some(m)) => verify_all(&m, version, current_platform(), &files),
         Ok(None) => Verdict::UnknownVersion,
         Err(reason) => Verdict::Unchecked { reason },
     }

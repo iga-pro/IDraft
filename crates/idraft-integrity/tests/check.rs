@@ -34,7 +34,7 @@ fn binary(package: Option<&str>) -> SelfTarget {
     SelfTarget {
         package: package.map(Into::into),
         kind: FileKind::Binary,
-        path: PathBuf::from("x"),
+        path: PathBuf::from("idraft"),
     }
 }
 
@@ -224,6 +224,8 @@ fn check_self_outcomes() {
     let dir = tempfile::tempdir().unwrap();
     let exe = dir.path().join("idraft");
     std::fs::write(&exe, b"abc").unwrap();
+    let sidecar = format!("idraft-mcp{}", std::env::consts::EXE_SUFFIX);
+    std::fs::write(dir.path().join(&sidecar), b"abc").unwrap();
     let target = SelfTarget {
         package: Some("deb".into()),
         kind: FileKind::Binary,
@@ -244,6 +246,8 @@ fn check_self_outcomes() {
     let mut m = manifest();
     m.files[0].platform = current_platform().into();
     m.files[0].sha256 = ABC.into();
+    m.files
+        .push(named(current_platform(), "deb", &sidecar, ABC));
     let body = serde_json::to_string(&m).unwrap();
     let base = serve(vec![http("200 OK", &body), http("404 Not Found", ""), None]);
     assert_eq!(
@@ -310,4 +314,93 @@ fn platform_string() {
 #[test]
 fn not_official_in_tests() {
     assert!(!is_official_build());
+}
+
+fn named(platform: &str, package: &str, name: &str, sha: &str) -> ManifestFile {
+    ManifestFile {
+        name: name.into(),
+        ..entry(platform, package, FileKind::Binary, sha)
+    }
+}
+
+fn with_sidecar() -> Manifest {
+    let mut m = manifest();
+    m.files
+        .push(named("linux-x86_64", "deb", "idraft-mcp", "ff"));
+    m
+}
+
+fn installed() -> (SelfTarget, SelfTarget) {
+    let main = SelfTarget {
+        package: Some("deb".into()),
+        kind: FileKind::Binary,
+        path: PathBuf::from("/usr/bin/idraft"),
+    };
+    let sidecar = sidecar_target(&main).expect("a binary install has a sidecar");
+    (main, sidecar)
+}
+
+#[test]
+fn sidecar_sits_next_to_the_binary() {
+    let (_, sidecar) = installed();
+    assert_eq!(
+        sidecar.path,
+        PathBuf::from(format!(
+            "/usr/bin/idraft-mcp{}",
+            std::env::consts::EXE_SUFFIX
+        ))
+    );
+    assert_eq!(sidecar.package.as_deref(), Some("deb"));
+    // An AppImage is checked as one file: the sidecar is inside it.
+    let appimage = self_target_from(Some("/a/IDraft.AppImage".into()), PathBuf::from("x"), None);
+    assert_eq!(sidecar_target(&appimage), None);
+}
+
+#[test]
+fn sidecar_ok_is_verified() {
+    let (main, sidecar) = installed();
+    let v = verify_all(
+        &with_sidecar(),
+        "0.0.1",
+        "linux-x86_64",
+        &[(main, Some("aa".into())), (sidecar, Some("ff".into()))],
+    );
+    assert_eq!(v, Verdict::Verified);
+}
+
+#[test]
+fn sidecar_mismatch_is_mismatch() {
+    let (main, sidecar) = installed();
+    let v = verify_all(
+        &with_sidecar(),
+        "0.0.1",
+        "linux-x86_64",
+        &[(main, Some("aa".into())), (sidecar, Some("00".into()))],
+    );
+    assert_eq!(
+        v,
+        Verdict::Mismatch {
+            actual: "00".into()
+        }
+    );
+}
+
+#[test]
+fn sidecar_missing_is_mismatch() {
+    let (main, sidecar) = installed();
+    let v = verify_all(
+        &with_sidecar(),
+        "0.0.1",
+        "linux-x86_64",
+        &[(main, Some("aa".into())), (sidecar, None)],
+    );
+    assert!(matches!(v, Verdict::Mismatch { .. }), "{v:?}");
+}
+
+#[test]
+fn sidecar_hash_does_not_verify_the_main_binary() {
+    // Replacing idraft with a copy of the official idraft-mcp must not pass.
+    let (main, _) = installed();
+    let v = verify(&with_sidecar(), "0.0.1", "linux-x86_64", &main, "ff");
+    assert!(matches!(v, Verdict::Mismatch { .. }), "{v:?}");
 }

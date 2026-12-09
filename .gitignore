@@ -6,3 +6,4 @@ dist/
 /apps/desktop/src-tauri/gen/schemas/
 *.tmp
 .DS_Store
+/apps/desktop/src-tauri/binaries/

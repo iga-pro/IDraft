@@ -1,6 +1,7 @@
 name: Release
 
-# Builds official installers for a `v*` tag, installs and self-tests each one,
+# Builds official installers for a `v*` tag, installs and self-tests each one
+# (including an MCP round trip through the bundled idraft-mcp bridge),
 # records sha256 of every installed binary and package in SHA256SUMS.json, and
 # publishes the GitHub release only when every step is green.
 
@@ -84,7 +85,9 @@ jobs:
           IDRAFT_OFFICIAL_BUILD: '1'
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}'
+        # tauri.release.conf.json adds updater artifacts and bundles the
+        # idraft-mcp bridge (built by scripts/release/sidecar.mjs).
+        run: pnpm tauri build --config src-tauri/tauri.release.conf.json
 
       - name: Collect with release names
         shell: bash
@@ -114,6 +117,20 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
+      # For scripts/release/mcp-smoke.mjs; see the build job for this checkout.
+      - name: Checkout
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 .
+          git remote add origin "$REPO"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
+          git checkout -q --force FETCH_HEAD
       - uses: actions/download-artifact@v4
         with:
           name: bundles-Windows
@@ -129,6 +146,14 @@ jobs:
             if ($p.ExitCode -ne 0) { throw "$exe $arg exited with $($p.ExitCode)" }
           }
           function Hash($path) { (Get-FileHash -Algorithm SHA256 $path).Hash.ToLower() }
+          # MCP initialize + tools/list through the installed bridge, which
+          # starts the installed IDraft headless; wait for it to exit (idle).
+          function Smoke($mcp) {
+            if (-not (Test-Path $mcp)) { throw "the installer did not install $mcp" }
+            node scripts/release/mcp-smoke.mjs $mcp
+            if ($LASTEXITCODE -ne 0) { throw "MCP smoke test of $mcp failed" }
+            Start-Sleep -Seconds 10
+          }
 
           # NSIS, per-user
           Run-Checked "out\IDraft-Setup-$v.exe" '/S'
@@ -136,7 +161,10 @@ jobs:
           if (-not (Test-Path $nsisExe)) { throw "NSIS did not install $nsisExe" }
           Run-Checked $nsisExe '--version'
           Run-Checked $nsisExe '--selftest'
+          $nsisMcp = Join-Path $env:LOCALAPPDATA 'IDraft\idraft-mcp.exe'
+          Smoke $nsisMcp
           $entries += "windows-x86_64`tnsis`tbinary`tidraft.exe`t$(Hash $nsisExe)"
+          $entries += "windows-x86_64`tnsis`tbinary`tidraft-mcp.exe`t$(Hash $nsisMcp)"
           # Remove the per-user install before the per-machine one (best effort).
           Start-Process -FilePath (Join-Path $env:LOCALAPPDATA 'IDraft\uninstall.exe') -ArgumentList '/S' -Wait
           Start-Sleep -Seconds 5
@@ -147,7 +175,10 @@ jobs:
           if (-not (Test-Path $msiExe)) { throw "MSI did not install $msiExe" }
           Run-Checked $msiExe '--version'
           Run-Checked $msiExe '--selftest'
+          $msiMcp = Join-Path $env:ProgramFiles 'IDraft\idraft-mcp.exe'
+          Smoke $msiMcp
           $entries += "windows-x86_64`tmsi`tbinary`tidraft.exe`t$(Hash $msiExe)"
+          $entries += "windows-x86_64`tmsi`tbinary`tidraft-mcp.exe`t$(Hash $msiMcp)"
 
           $entries += "windows-x86_64`tnsis`tpackage`tIDraft-Setup-$v.exe`t$(Hash "out\IDraft-Setup-$v.exe")"
           $entries += "windows-x86_64`tmsi`tpackage`tIDraft-$v-x64.msi`t$(Hash "out\IDraft-$v-x64.msi")"
@@ -162,6 +193,20 @@ jobs:
     needs: build
     runs-on: ubuntu-22.04
     steps:
+      # For scripts/release/mcp-smoke.mjs; see the build job for this checkout.
+      - name: Checkout
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 .
+          git remote add origin "$REPO"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
+          git checkout -q --force FETCH_HEAD
       - uses: actions/download-artifact@v4
         with:
           name: bundles-Linux
@@ -171,26 +216,41 @@ jobs:
           set -euo pipefail
           V="${GITHUB_REF_NAME#v}"
           h() { sha256sum "$1" | cut -d' ' -f1; }
+          # MCP initialize + tools/list; the entry point starts IDraft headless,
+          # which exits once idle, before the next install is tested.
+          smoke() { node scripts/release/mcp-smoke.mjs "$@"; sleep 10; }
           sudo apt-get update -qq
           sudo apt-get install -y -qq rpm2cpio cpio >/dev/null
 
           chmod +x "out/IDraft-$V-x86_64.AppImage"
           APPIMAGE_EXTRACT_AND_RUN=1 "out/IDraft-$V-x86_64.AppImage" --version
           APPIMAGE_EXTRACT_AND_RUN=1 "out/IDraft-$V-x86_64.AppImage" --selftest
+          # AppImage installs point MCP clients at `<image> --mcp-stdio`.
+          APPIMAGE_EXTRACT_AND_RUN=1 smoke "out/IDraft-$V-x86_64.AppImage" --mcp-stdio
+          (cd out && "./IDraft-$V-x86_64.AppImage" --appimage-extract >/dev/null)
+          test -x out/squashfs-root/usr/bin/idraft-mcp
+          rm -r out/squashfs-root
 
           sudo apt-get install -y "./out/idraft_${V}_amd64.deb"
           idraft --version
           idraft --selftest
           deb_bin=/usr/bin/idraft
           test -x "$deb_bin"
+          deb_mcp=/usr/bin/idraft-mcp
+          test -x "$deb_mcp"
+          smoke "$deb_mcp"
 
           mkdir rpmroot && (cd rpmroot && rpm2cpio "../out/idraft-$V-1.x86_64.rpm" | cpio -idm --quiet)
           rpm_bin=$(find rpmroot -path '*/bin/idraft' | head -n1)
           "$rpm_bin" --version
+          rpm_mcp=$(find rpmroot -path '*/bin/idraft-mcp' | head -n1)
+          test -x "$rpm_mcp"
 
           {
             printf 'linux-x86_64\tdeb\tbinary\tidraft\t%s\n' "$(h "$deb_bin")"
             printf 'linux-x86_64\trpm\tbinary\tidraft\t%s\n' "$(h "$rpm_bin")"
+            printf 'linux-x86_64\tdeb\tbinary\tidraft-mcp\t%s\n' "$(h "$deb_mcp")"
+            printf 'linux-x86_64\trpm\tbinary\tidraft-mcp\t%s\n' "$(h "$rpm_mcp")"
             printf 'linux-x86_64\tappimage\tpackage\tIDraft-%s-x86_64.AppImage\t%s\n' "$V" "$(h "out/IDraft-$V-x86_64.AppImage")"
             printf 'linux-x86_64\tdeb\tpackage\tidraft_%s_amd64.deb\t%s\n' "$V" "$(h "out/idraft_${V}_amd64.deb")"
             printf 'linux-x86_64\trpm\tpackage\tidraft-%s-1.x86_64.rpm\t%s\n' "$V" "$(h "out/idraft-$V-1.x86_64.rpm")"

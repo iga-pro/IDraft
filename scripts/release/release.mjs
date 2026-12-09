@@ -1,10 +1,25 @@
 // Pure helpers for the release pipeline: SHA256SUMS.json and the updater's latest.json.
 
-/** What every official release must contain, per platform. */
+/**
+ * What every official release must contain, per platform: the installed
+ * executables of each installer (the app and its MCP bridge) and the
+ * installer files themselves.
+ */
 export const REQUIRED = {
-  'windows-x86_64': { binary: ['nsis', 'msi'], package: ['nsis', 'msi'] },
-  'linux-x86_64': { binary: ['deb', 'rpm'], package: ['appimage', 'deb', 'rpm'] },
+  'windows-x86_64': {
+    binary: { packages: ['nsis', 'msi'], names: ['idraft.exe', 'idraft-mcp.exe'] },
+    package: ['nsis', 'msi'],
+  },
+  'linux-x86_64': {
+    binary: { packages: ['deb', 'rpm'], names: ['idraft', 'idraft-mcp'] },
+    package: ['appimage', 'deb', 'rpm'],
+  },
 };
+
+// Binaries are identified by name (one installer ships several); an installer
+// is identified by its type alone (its file name carries the version).
+const entryId = (e) =>
+  e.kind === 'binary' ? `${e.platform} ${e.package} binary ${e.name}` : `${e.platform} ${e.package} package`;
 
 /** Parses `platform<TAB>package<TAB>kind<TAB>name<TAB>sha256` lines. */
 export function parseEntries(text) {
@@ -29,16 +44,19 @@ const key = (e) => [e.platform, e.package, e.kind, e.name];
 export function buildManifest(version, entries) {
   const seen = new Set();
   for (const e of entries) {
-    const id = `${e.platform} ${e.package} ${e.kind}`;
+    const id = entryId(e);
     if (seen.has(id)) throw new Error(`duplicate entry: ${id}`);
     seen.add(id);
   }
-  for (const [platform, kinds] of Object.entries(REQUIRED)) {
-    for (const [kind, packages] of Object.entries(kinds)) {
-      for (const pkg of packages) {
-        if (!seen.has(`${platform} ${pkg} ${kind}`)) throw new Error(`missing entry: ${platform} ${pkg} ${kind}`);
-      }
+  const required = [];
+  for (const [platform, { binary, package: packages }] of Object.entries(REQUIRED)) {
+    for (const pkg of binary.packages) {
+      for (const name of binary.names) required.push(`${platform} ${pkg} binary ${name}`);
     }
+    for (const pkg of packages) required.push(`${platform} ${pkg} package`);
+  }
+  for (const id of required) {
+    if (!seen.has(id)) throw new Error(`missing entry: ${id}`);
   }
   const files = [...entries].sort((a, b) => {
     const ka = key(a);

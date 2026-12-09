@@ -9,7 +9,14 @@ repository.workspace = true
 
 [dependencies]
 idraft-kicad = { path = "../idraft-kicad" }
+idraft-core = { path = "../idraft-core" }
+rusqlite.workspace = true
+flate2.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
 thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+rusqlite.workspace = true

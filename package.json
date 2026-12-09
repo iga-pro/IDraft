@@ -6,7 +6,7 @@
     "dev": "pnpm -C apps/desktop tauri dev",
     "build": "pnpm -C apps/desktop build",
     "tauri": "pnpm -C apps/desktop tauri",
-    "test": "pnpm -r --if-present test",
+    "test": "pnpm -r --if-present test && node --test \"scripts/release/*.test.mjs\"",
     "lint": "pnpm -r --if-present lint",
     "e2e": "pnpm -C e2e e2e"
   }

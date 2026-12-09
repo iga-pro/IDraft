@@ -1,0 +1,258 @@
+name: Release
+
+# Builds official installers for a `v*` tag, installs and self-tests each one,
+# records sha256 of every installed binary and package in SHA256SUMS.json, and
+# publishes the GitHub release only when every step is green.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repository must be public
+        # The app checks itself against SHA256SUMS.json and updates from
+        # latest.json in this release. In a private repository those files
+        # answer 404 to users, so every official build would show the red
+        # "not genuine" warning. Make the repository public before releasing.
+        if: github.event.repository.private
+        run: |
+          echo "::error::The repository is private: users could not verify or update this release. Make it public first."
+          exit 1
+
+  test:
+    needs: preflight
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      # SHA-256 repository: see ci.yml.
+      - name: Checkout
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 .
+          git remote add origin "$REPO"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
+          git checkout -q --force FETCH_HEAD
+
+      - name: Linux system packages
+        if: runner.os == 'Linux'
+        run: ./scripts/linux-deps.sh
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Tag matches version
+        id: version
+        shell: bash
+        run: |
+          v=$(node -p "require('./apps/desktop/package.json').version")
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match app version $v"; exit 1
+          fi
+          grep -q "^version = \"$v\"" Cargo.toml || { echo "::error::Cargo.toml version is not $v"; exit 1; }
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed installers
+        shell: bash
+        env:
+          IDRAFT_OFFICIAL_BUILD: '1'
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm tauri build --config '{"bundle":{"createUpdaterArtifacts":true}}'
+
+      - name: Collect with release names
+        shell: bash
+        env:
+          V: ${{ steps.version.outputs.v }}
+        run: |
+          set -euo pipefail
+          B=target/release/bundle
+          mkdir -p out
+          one() { ls $1 | head -n1; }
+          if [ "$RUNNER_OS" = Windows ]; then
+            f=$(one "$B/nsis/*-setup.exe"); cp "$f" "out/IDraft-Setup-$V.exe"; cp "$f.sig" "out/IDraft-Setup-$V.exe.sig"
+            f=$(one "$B/msi/*.msi");        cp "$f" "out/IDraft-$V-x64.msi";   cp "$f.sig" "out/IDraft-$V-x64.msi.sig"
+          else
+            f=$(one "$B/appimage/*.AppImage"); cp "$f" "out/IDraft-$V-x86_64.AppImage"; cp "$f.sig" "out/IDraft-$V-x86_64.AppImage.sig"
+            cp "$(one "$B/deb/*.deb")" "out/idraft_${V}_amd64.deb"
+            cp "$(one "$B/rpm/*.rpm")" "out/idraft-$V-1.x86_64.rpm"
+          fi
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundles-${{ runner.os }}
+          path: out/
+          if-no-files-found: error
+
+  verify-windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundles-Windows
+          path: out
+      - name: Install, self-test and hash
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = "${{ github.ref_name }}".TrimStart('v')
+          $entries = @()
+          function Run-Checked($exe, $arg) {
+            $p = Start-Process -FilePath $exe -ArgumentList $arg -Wait -PassThru -NoNewWindow
+            if ($p.ExitCode -ne 0) { throw "$exe $arg exited with $($p.ExitCode)" }
+          }
+          function Hash($path) { (Get-FileHash -Algorithm SHA256 $path).Hash.ToLower() }
+
+          # NSIS, per-user
+          Run-Checked "out\IDraft-Setup-$v.exe" '/S'
+          $nsisExe = Join-Path $env:LOCALAPPDATA 'IDraft\idraft.exe'
+          if (-not (Test-Path $nsisExe)) { throw "NSIS did not install $nsisExe" }
+          Run-Checked $nsisExe '--version'
+          Run-Checked $nsisExe '--selftest'
+          $entries += "windows-x86_64`tnsis`tbinary`tidraft.exe`t$(Hash $nsisExe)"
+          # Remove the per-user install before the per-machine one (best effort).
+          Start-Process -FilePath (Join-Path $env:LOCALAPPDATA 'IDraft\uninstall.exe') -ArgumentList '/S' -Wait
+          Start-Sleep -Seconds 5
+
+          # MSI, per-machine
+          Run-Checked 'msiexec.exe' "/i `"$PWD\out\IDraft-$v-x64.msi`" /qn /norestart"
+          $msiExe = Join-Path $env:ProgramFiles 'IDraft\idraft.exe'
+          if (-not (Test-Path $msiExe)) { throw "MSI did not install $msiExe" }
+          Run-Checked $msiExe '--version'
+          Run-Checked $msiExe '--selftest'
+          $entries += "windows-x86_64`tmsi`tbinary`tidraft.exe`t$(Hash $msiExe)"
+
+          $entries += "windows-x86_64`tnsis`tpackage`tIDraft-Setup-$v.exe`t$(Hash "out\IDraft-Setup-$v.exe")"
+          $entries += "windows-x86_64`tmsi`tpackage`tIDraft-$v-x64.msi`t$(Hash "out\IDraft-$v-x64.msi")"
+          [IO.File]::WriteAllText("$PWD\entries-windows.tsv", ($entries -join "`n") + "`n")
+          Get-Content entries-windows.tsv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: entries-windows
+          path: entries-windows.tsv
+
+  verify-linux:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundles-Linux
+          path: out
+      - name: Install, self-test and hash
+        run: |
+          set -euo pipefail
+          V="${GITHUB_REF_NAME#v}"
+          h() { sha256sum "$1" | cut -d' ' -f1; }
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq rpm2cpio cpio >/dev/null
+
+          chmod +x "out/IDraft-$V-x86_64.AppImage"
+          APPIMAGE_EXTRACT_AND_RUN=1 "out/IDraft-$V-x86_64.AppImage" --version
+          APPIMAGE_EXTRACT_AND_RUN=1 "out/IDraft-$V-x86_64.AppImage" --selftest
+
+          sudo apt-get install -y "./out/idraft_${V}_amd64.deb"
+          idraft --version
+          idraft --selftest
+          deb_bin=/usr/bin/idraft
+          test -x "$deb_bin"
+
+          mkdir rpmroot && (cd rpmroot && rpm2cpio "../out/idraft-$V-1.x86_64.rpm" | cpio -idm --quiet)
+          rpm_bin=$(find rpmroot -path '*/bin/idraft' | head -n1)
+          "$rpm_bin" --version
+
+          {
+            printf 'linux-x86_64\tdeb\tbinary\tidraft\t%s\n' "$(h "$deb_bin")"
+            printf 'linux-x86_64\trpm\tbinary\tidraft\t%s\n' "$(h "$rpm_bin")"
+            printf 'linux-x86_64\tappimage\tpackage\tIDraft-%s-x86_64.AppImage\t%s\n' "$V" "$(h "out/IDraft-$V-x86_64.AppImage")"
+            printf 'linux-x86_64\tdeb\tpackage\tidraft_%s_amd64.deb\t%s\n' "$V" "$(h "out/idraft_${V}_amd64.deb")"
+            printf 'linux-x86_64\trpm\tpackage\tidraft-%s-1.x86_64.rpm\t%s\n' "$V" "$(h "out/idraft-$V-1.x86_64.rpm")"
+          } > entries-linux.tsv
+          cat entries-linux.tsv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: entries-linux
+          path: entries-linux.tsv
+
+  publish:
+    needs: [verify-windows, verify-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 .
+          git remote add origin "$REPO"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
+          git checkout -q --force FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Assemble release files
+        run: |
+          set -euo pipefail
+          V="${GITHUB_REF_NAME#v}"
+          mkdir assets
+          cp artifacts/bundles-Windows/* artifacts/bundles-Linux/* assets/
+          node scripts/release/cli.mjs manifest --version "$V" --out assets/SHA256SUMS.json \
+            artifacts/entries-windows/entries-windows.tsv artifacts/entries-linux/entries-linux.tsv
+          {
+            echo "IDraft $V"
+            echo
+            echo "Download IDraft only from https://iga-pro.ru/idraft or https://github.com/iga-pro/IDraft."
+            echo
+            echo "| File | SHA-256 |"
+            echo "|---|---|"
+            for f in assets/*; do
+              case "$f" in *.sig|*.json) continue;; esac
+              echo "| $(basename "$f") | \`$(sha256sum "$f" | cut -d' ' -f1)\` |"
+            done
+          } > notes.md
+          node scripts/release/cli.mjs latest --version "$V" --dir assets --notes-file notes.md \
+            --nsis "IDraft-Setup-$V.exe" --msi "IDraft-$V-x64.msi" --appimage "IDraft-$V-x86_64.AppImage" \
+            --repo "$GITHUB_REPOSITORY" --out assets/latest.json
+          ls -l assets
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft \
+            --title "IDraft ${GITHUB_REF_NAME#v}" --notes-file notes.md assets/*
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false

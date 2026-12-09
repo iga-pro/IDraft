@@ -85,9 +85,11 @@ jobs:
           IDRAFT_OFFICIAL_BUILD: '1'
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        # tauri.release.conf.json adds updater artifacts and bundles the
-        # idraft-mcp bridge (built by scripts/release/sidecar.mjs).
-        run: pnpm tauri build --config src-tauri/tauri.release.conf.json
+        # tauri.bundle.conf.json bundles the idraft-mcp bridge (built by
+        # scripts/release/sidecar.mjs); updater artifacts need the signing key.
+        run: >-
+          pnpm tauri build --config src-tauri/tauri.bundle.conf.json
+          --config '{"bundle":{"createUpdaterArtifacts":true}}'
 
       - name: Collect with release names
         shell: bash

@@ -1,6 +1,6 @@
 // Builds the idraft-mcp bridge and puts it where Tauri's `externalBin`
 // expects it (`src-tauri/binaries/idraft-mcp-<target triple>[.exe]`), so every
-// installer ships it next to idraft. Run by tauri.release.conf.json's
+// installer ships it next to idraft. Run by tauri.bundle.conf.json's
 // beforeBuildCommand; Tauri sets TAURI_ENV_TARGET_TRIPLE and TAURI_ENV_DEBUG.
 
 import { execFileSync } from 'node:child_process';

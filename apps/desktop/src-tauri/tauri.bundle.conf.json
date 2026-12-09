@@ -4,7 +4,6 @@
     "beforeBuildCommand": "pnpm build && node ../../scripts/release/sidecar.mjs"
   },
   "bundle": {
-    "createUpdaterArtifacts": true,
     "externalBin": ["binaries/idraft-mcp"]
   }
 }

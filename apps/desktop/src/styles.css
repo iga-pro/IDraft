@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+
+/*
+ * Palette from the board itself:
+ *   light = silkscreen white on FR4, dark = green solder mask.
+ *   mask green for primary actions, ENIG gold for focus/highlight.
+ */
+@theme {
+  --font-sans:
+    'IBM Plex Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --color-canvas: #f3f5f2;
+  --color-surface: #ffffff;
+  --color-raised: #f8faf7;
+  --color-line: #dbe2da;
+  --color-ink: #17211c;
+  --color-ink-soft: #55645b;
+  --color-ink-faint: #8a978f;
+  --color-mask: #14825a;
+  --color-mask-ink: #ffffff;
+  --color-mask-soft: #e2f3ea;
+  --color-gold: #b8860b;
+  --color-danger: #c4352b;
+  --color-danger-soft: #fbe9e7;
+  --color-grid: #c9d3ca;
+}
+
+@layer base {
+  [data-theme='dark'] {
+    --color-canvas: #0c1712;
+    --color-surface: #12201a;
+    --color-raised: #182a22;
+    --color-line: #26392f;
+    --color-ink: #e6efe9;
+    --color-ink-soft: #9fb3a8;
+    --color-ink-faint: #6c8276;
+    --color-mask: #2fd39a;
+    --color-mask-ink: #062016;
+    --color-mask-soft: #173b2c;
+    --color-gold: #f2c14e;
+    --color-danger: #ff6b5e;
+    --color-danger-soft: #3a1b18;
+    --color-grid: #1f3229;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility pcb-grid {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(var(--color-grid) 1.2px, transparent 1.2px);
+  background-size: 20px 20px;
+}

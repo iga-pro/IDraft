@@ -1,0 +1,78 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "IDraft",
+  "mainBinaryName": "idraft",
+  "version": "../package.json",
+  "identifier": "ru.iga-pro.idraft",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "IDraft",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 600,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis",
+      "msi",
+      "appimage",
+      "deb",
+      "rpm"
+    ],
+    "publisher": "IgaTheDev",
+    "homepage": "https://iga-pro.ru",
+    "copyright": "© 2026 IgaTheDev. MIT License.",
+    "category": "DeveloperTool",
+    "shortDescription": "Simple open-source PCB design, built for AI agents and humans",
+    "longDescription": "IDraft is an open-source printed circuit board design tool. AI agents drive it through a local MCP server; people review, edit and approve.",
+    "license": "MIT",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "linux": {
+      "deb": {
+        "section": "electronics"
+      },
+      "rpm": {
+        "release": "1"
+      }
+    },
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDcyMzlEQzQ5QzI2N0I5Q0IKUldUTHVXZkNTZHc1Y3RuWkpiWHFyak5iWXFwUDNzUnRNblFTZE1iWXUyT25lRmJHeStKY0Z2YksK",
+      "endpoints": [
+        "https://github.com/iga-pro/IDraft/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

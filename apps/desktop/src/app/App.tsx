@@ -1,0 +1,150 @@
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { HelpMenu, type HelpItem } from '../components/HelpMenu';
+import { StatusBar } from '../components/StatusBar';
+import { Toaster } from '../components/Toast';
+import { TopBar } from '../components/TopBar';
+import { ProjectView } from '../features/project/ProjectView';
+import { AboutDialog } from '../features/about/AboutDialog';
+import { DonateDialog } from '../features/donate/DonateDialog';
+import { IntegrityBadge } from '../features/integrity/IntegrityBadge';
+import { IntegrityWarning } from '../features/integrity/IntegrityWarning';
+import { UpdateBanner } from '../features/update/UpdateBanner';
+import { FirstRunDialog } from '../features/firstRun/FirstRunDialog';
+import { CommandPalette } from '../features/palette/CommandPalette';
+import { UnsavedDialog } from '../features/project/unsavedDialog';
+import { projectActions } from '../features/project/useProjectActions';
+import { SettingsDialog } from '../features/settings/SettingsDialog';
+import { StartScreen } from '../features/start/StartScreen';
+import { setI18nLanguage } from '../i18n';
+import {
+  appInfo,
+  integrityStatus,
+  isTampered,
+  onCloseRequested,
+  onIntegrityChecked,
+  onStateChanged,
+  updateCheck,
+  type AppInfo,
+  type UpdateInfo,
+  type Verdict,
+} from '../lib/ipc';
+import { projectStore, useProject } from '../stores/project';
+import { useSettings } from '../stores/settings';
+import { watchTheme } from '../theme/theme';
+import { matchShortcut } from './shortcuts';
+
+export function App() {
+  const { t } = useTranslation();
+  const hasProject = useProject((s) => s.state?.project != null);
+  const loaded = useProject((s) => s.state !== null);
+  const theme = useSettings((s) => s.theme);
+  const language = useSettings((s) => s.language);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [info, setInfo] = useState<AppInfo | null>(null);
+  const [help, setHelp] = useState<HelpItem | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [warningClosed, setWarningClosed] = useState(false);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const firstRunAcknowledged = useSettings((s) => s.firstRunAcknowledged);
+  const acknowledgeFirstRun = useSettings((s) => s.acknowledgeFirstRun);
+
+  useEffect(() => watchTheme(theme), [theme]);
+  useEffect(() => {
+    setI18nLanguage(language);
+  }, [language]);
+
+  useEffect(() => {
+    const store = projectStore();
+    store.getState().refresh();
+    appInfo().then(setInfo);
+    integrityStatus().then((v) => setVerdict((cur) => cur ?? v));
+    // Update check failures (offline, rate limits) are silent: the app works without it.
+    updateCheck()
+      .then(setUpdate)
+      .catch((e) => console.warn('update check failed', e));
+    const unlisteners = [
+      onStateChanged((e) => store.getState().setState(e.state)),
+      onCloseRequested(() => projectActions.closeWindow()),
+      onIntegrityChecked(setVerdict),
+    ];
+    return () => unlisteners.forEach((u) => u.then((f) => f()));
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const action = matchShortcut(e);
+      if (!action) return;
+      // Inside text fields, let the field handle its own undo/redo.
+      const editable = (e.target as HTMLElement | null)?.closest('input, textarea');
+      if (editable && (action === 'undo' || action === 'redo')) return;
+      e.preventDefault();
+      const has = projectStore().getState().state?.project != null;
+      switch (action) {
+        case 'new':
+          return void projectActions.newProject();
+        case 'open':
+          return void projectActions.open();
+        case 'save':
+          return void (has && projectActions.save());
+        case 'saveAs':
+          return void (has && projectActions.saveAs());
+        case 'undo':
+          return void (has && projectActions.undo());
+        case 'redo':
+          return void (has && projectActions.redo());
+        case 'palette':
+          return setPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  if (!loaded) {
+    return (
+      <div className="flex h-full items-center justify-center text-ink-faint">
+        {t('app.loading')}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <TopBar
+        onPalette={() => setPaletteOpen(true)}
+        onSettings={() => setSettingsOpen(true)}
+        menu={<HelpMenu onSelect={setHelp} />}
+      />
+      {hasProject ? <ProjectView /> : <StartScreen />}
+      <StatusBar version={info?.version ?? null}>
+        <IntegrityBadge verdict={verdict} />
+      </StatusBar>
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <AboutDialog
+        open={help === 'about'}
+        info={info}
+        onClose={() => setHelp(null)}
+        onDonate={() => setHelp('donate')}
+      />
+      <DonateDialog open={help === 'donate'} onClose={() => setHelp(null)} />
+      <FirstRunDialog
+        open={!firstRunAcknowledged || help === 'sources'}
+        onAcknowledge={() => {
+          setHelp(null);
+          void acknowledgeFirstRun();
+        }}
+      />
+      <UnsavedDialog />
+      {update && !isTampered(verdict) && (
+        <UpdateBanner info={update} onDismiss={() => setUpdate(null)} />
+      )}
+      {isTampered(verdict) && !warningClosed && (
+        <IntegrityWarning onClose={() => setWarningClosed(true)} />
+      )}
+      <Toaster />
+    </div>
+  );
+}

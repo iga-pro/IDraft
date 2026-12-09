@@ -1,0 +1,31 @@
+IDraft
+Copyright (c) 2026 IgaTheDev — https://iga-pro.ru
+Licensed under the MIT License (see LICENSE).
+
+IDraft includes or links the following third-party software. Each component
+keeps its own license. The full dependency list is in Cargo.lock and
+pnpm-lock.yaml.
+
+Desktop shell and core (Rust)
+  Tauri, wry, tauri plugins (dialog, opener, store,
+    clipboard-manager, updater) ........................ Apache-2.0 OR MIT
+  tao ................................................... Apache-2.0
+  serde, serde_json, sha2, ureq, thiserror, uuid,
+    tempfile .............................................. MIT OR Apache-2.0
+  schemars, minisign-verify ............................. MIT
+  rustls ................................................ Apache-2.0 OR ISC OR MIT
+
+User interface (JavaScript/TypeScript)
+  React, Zustand, i18next, react-i18next, Tailwind CSS,
+    qrcode, @noble/hashes ................................. MIT
+  @tauri-apps/api and plugin bindings ................... Apache-2.0 OR MIT
+  Lucide icons (lucide-react) ........................... ISC
+  IBM Plex Sans and IBM Plex Mono fonts ................. SIL Open Font License 1.1
+
+System libraries
+  On Linux IDraft uses WebKitGTK and GTK (LGPL-2.1-or-later). The .deb and
+  .rpm packages use the system's copies. The AppImage bundles them unmodified;
+  their source code is available from https://webkitgtk.org and
+  https://gtk.org.
+  On Windows IDraft uses Microsoft Edge WebView2, installed by the system or
+  by the IDraft installer.

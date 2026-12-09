@@ -1,0 +1,208 @@
+{
+  "app": {
+    "name": "IDraft",
+    "loading": "Loading…"
+  },
+  "commands": {
+    "project_new": {
+      "title": "New project",
+      "description": "Create a new empty project."
+    },
+    "project_open": {
+      "title": "Open project…",
+      "description": "Open a .idraft project file."
+    },
+    "project_save": {
+      "title": "Save project",
+      "description": "Save the project to its file or to a new path."
+    },
+    "project_info": {
+      "title": "Project info",
+      "description": "Show the project's name, file and save state."
+    },
+    "project_set_name": {
+      "title": "Rename project",
+      "description": "Change the project's name."
+    },
+    "undo": {
+      "title": "Undo",
+      "description": "Undo the last step."
+    },
+    "redo": {
+      "title": "Redo",
+      "description": "Redo the last undone step."
+    },
+    "begin_transaction": {
+      "title": "Start grouped step",
+      "description": "Group the following actions into one undo step."
+    },
+    "commit_transaction": {
+      "title": "Finish grouped step",
+      "description": "Finish grouping actions into one undo step."
+    },
+    "rollback_transaction": {
+      "title": "Cancel grouped step",
+      "description": "Discard every change since the grouped step started."
+    }
+  },
+  "actions": {
+    "new": "New",
+    "open": "Open…",
+    "save": "Save",
+    "saveAs": "Save as…",
+    "undo": "Undo",
+    "redo": "Redo",
+    "undoWhat": "Undo: {{what}}",
+    "redoWhat": "Redo: {{what}}",
+    "settings": "Settings",
+    "palette": "Search commands",
+    "close": "Close",
+    "cancel": "Cancel",
+    "dismiss": "Dismiss"
+  },
+  "start": {
+    "title": "Design a circuit board",
+    "subtitle": "Draw the schematic, lay out the board, check it and get files for the factory. AI agents can do the routine work for you.",
+    "newProject": "New project",
+    "newProjectHint": "Start from an empty board",
+    "openProject": "Open project",
+    "openProjectHint": "A .idraft file from your computer",
+    "recent": "Recent projects",
+    "noRecent": "Projects you open or save will appear here.",
+    "removeRecent": "Remove from list"
+  },
+  "project": {
+    "untitled": "Untitled board",
+    "renameHint": "Click to rename",
+    "saved": "Saved",
+    "unsaved": "Unsaved changes",
+    "notSavedYet": "Not saved yet",
+    "editorsTitle": "The editors are on their way",
+    "editorsBody": "Schematic, board and 3D editors arrive in the next stages. Today you can create, rename, save and open projects, and undo any step.",
+    "fileFilter": "IDraft project"
+  },
+  "unsaved": {
+    "title": "Save changes?",
+    "body": "“{{name}}” has unsaved changes. If you continue without saving, they will be lost.",
+    "save": "Save",
+    "discard": "Don't save",
+    "cancel": "Cancel"
+  },
+  "settings": {
+    "title": "Settings",
+    "theme": "Theme",
+    "themeSystem": "As in system",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "language": "Language"
+  },
+  "languages": {
+    "en": "English",
+    "ru": "Русский",
+    "zh-CN": "简体中文"
+  },
+  "status": {
+    "version": "IDraft {{version}}"
+  },
+  "errors": {
+    "unknown_command": "This command does not exist.",
+    "invalid_params": "The command got wrong parameters.",
+    "no_project": "Open or create a project first.",
+    "nothing_to_undo": "There is nothing to undo.",
+    "nothing_to_redo": "There is nothing to redo.",
+    "transaction_open": "Finish the grouped step first.",
+    "no_transaction": "No grouped step is in progress.",
+    "no_path": "Choose where to save the project.",
+    "io": "The file could not be read or written.",
+    "invalid_file": "This is not a valid IDraft project file.",
+    "format_too_new": "This project was made by a newer IDraft. Update the app to open it.",
+    "not_found": "The file was not found.",
+    "unexpected": "Something went wrong."
+  },
+  "palette": {
+    "placeholder": "Type a command…",
+    "empty": "No commands found.",
+    "mcpOnly": "AI agents only",
+    "run": "Run",
+    "back": "Back",
+    "browse": "Browse…",
+    "optional": "optional",
+    "invalid": {
+      "required": "Fill in this field.",
+      "integer": "Enter a whole number.",
+      "number": "Enter a number."
+    }
+  },
+  "params": {
+    "name": "Name",
+    "path": "File",
+    "label": "Step name"
+  },
+  "help": {
+    "menu": "Help",
+    "about": "About IDraft",
+    "donate": "Support the project",
+    "sources": "Where to download IDraft"
+  },
+  "firstRun": {
+    "title": "Download IDraft only from official sources",
+    "body": "IDraft is free and open source. The only official places to get it are:",
+    "warning": "Copies from other websites may be modified and can harm your computer. IDraft checks itself against the official release every time it starts.",
+    "ack": "Got it"
+  },
+  "about": {
+    "title": "About IDraft",
+    "tagline": "Open-source circuit board design, made for people and AI agents.",
+    "version": "Version",
+    "official": "official build",
+    "unofficial": "unofficial build",
+    "platform": "Platform",
+    "publisher": "Publisher",
+    "source": "Source code",
+    "license": "License"
+  },
+  "donate": {
+    "title": "Support the project",
+    "intro": "IDraft is free and always will be. If it helps you, you can support its development with crypto:",
+    "btc": "Bitcoin (BTC)",
+    "btcNote": "Bitcoin network",
+    "eth": "Ethereum (ETH)",
+    "ethNote": "Ethereum network",
+    "ton": "TON",
+    "tonNote": "Toncoin · GRAM · USDT (TON network)",
+    "copy": "Copy address",
+    "copied": "Copied",
+    "networkWarning": "Send only on the network shown next to each address — coins sent on another network may be lost."
+  },
+  "integrity": {
+    "title": "This copy of IDraft is not genuine",
+    "body": "The files of this IDraft do not match the official release. Someone may have modified them.",
+    "advice": "Close IDraft, delete this copy and download it again only from:",
+    "closeIn": "Close ({{seconds}})",
+    "verified": "Genuine",
+    "verifiedHint": "Matches the official release on GitHub.",
+    "unofficial": "Unofficial build",
+    "unofficialHint": "Built outside the official release pipeline, so it is not checked.",
+    "checking": "Checking…",
+    "unchecked": "Not checked",
+    "notGenuine": "Not genuine"
+  },
+  "update": {
+    "available": "IDraft {{version}} is available",
+    "verifiedNote": "Signature and SHA-256 are checked before installing.",
+    "manualNote": "Install it with your package manager or download it from the release page.",
+    "install": "Install and restart",
+    "installing": "Installing…",
+    "later": "Later",
+    "openRelease": "Open release page",
+    "errors": {
+      "hash_mismatch": "The downloaded update does not match the official SHA-256. It was not installed.",
+      "manifest_unavailable": "Could not get the official checksums, so the update was not installed. Try again later.",
+      "unsupported_package": "This installation cannot update itself.",
+      "signature": "The update signature is invalid. It was not installed.",
+      "download_failed": "Could not download the update. Check your connection.",
+      "install_failed": "The update could not be installed.",
+      "no_update": "There is no update to install."
+    }
+  }
+}

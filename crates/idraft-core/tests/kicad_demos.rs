@@ -50,6 +50,11 @@ fn unescape(s: &str) -> String {
         .replace("&amp;", "&")
 }
 
+/// A net name as KiCad's netlist export writes it: escapes undone.
+fn shown(name: &str) -> String {
+    name.replace("{slash}", "/")
+}
+
 fn attr(tag: &str, name: &str) -> Option<String> {
     let key = format!(" {name}=\"");
     let start = tag.find(&key)? + key.len();
@@ -111,9 +116,9 @@ fn idraft_nets(netlist: &Value) -> BTreeMap<Pins, BTreeSet<String>> {
             .as_array()
             .unwrap()
             .iter()
-            .map(|a| a.as_str().unwrap().to_string())
+            .map(|a| shown(a.as_str().unwrap()))
             .collect();
-        names.insert(net["name"].as_str().unwrap().to_string());
+        names.insert(shown(net["name"].as_str().unwrap()));
         out.insert(pins, names);
     }
     out
@@ -190,11 +195,10 @@ fn demos_import_with_kicads_nets() {
         let problems = compare(&kicad_nets(&xml), &idraft_nets(&netlist));
         compared += 1;
         if !problems.is_empty() {
-            let shown: Vec<_> = problems.iter().take(12).cloned().collect();
             failures.push(format!(
                 "{rel}: {} differences:\n  {}",
                 problems.len(),
-                shown.join("\n  ")
+                problems.join("\n  ")
             ));
         }
     }

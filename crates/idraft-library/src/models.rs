@@ -32,6 +32,14 @@ fn safe_rel(rel: &str) -> bool {
     !rel.is_empty() && p.components().all(|c| matches!(c, Component::Normal(_)))
 }
 
+/// `base` joined with a `/`-separated relative path, one part at a time, so
+/// the result uses the platform's separator throughout (Windows).
+fn join_rel(base: &Path, rel: &str) -> PathBuf {
+    rel.split('/')
+        .filter(|c| !c.is_empty())
+        .fold(base.to_path_buf(), |p, c| p.join(c))
+}
+
 /// `X.wrl` → `X.step`: the 3D view reads STEP; KiCad ships both.
 fn as_step(rel: &str) -> Option<String> {
     let lower = rel.to_ascii_lowercase();
@@ -134,7 +142,7 @@ impl Library {
                 if !safe_rel(&rel) {
                     return not_here;
                 }
-                let dest = self.models_dir().join(version).join(&rel);
+                let dest = join_rel(&self.models_dir().join(version), &rel);
                 if dest.is_file() {
                     available(&dest)
                 } else {
@@ -152,7 +160,7 @@ impl Library {
                     as_step(rel).into_iter().chain([rel.to_string()]).collect();
                 for name in names.iter().filter(|n| safe_rel(n)) {
                     for base in [root.join("3dmodels"), root.clone()] {
-                        let candidate = base.join(name);
+                        let candidate = join_rel(&base, name);
                         if candidate.is_file() {
                             return available(&candidate);
                         }
@@ -170,7 +178,7 @@ impl Library {
                         .path
                         .as_deref()
                         .filter(|_| safe_rel(&model.path))
-                        .map(|root| Path::new(root).join(p))
+                        .map(|root| join_rel(Path::new(root), &model.path))
                 };
                 match candidate {
                     Some(c) if c.is_file() => available(&c),

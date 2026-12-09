@@ -3,7 +3,7 @@
 mod common;
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use common::{FIXTURES, Server, leftovers};
@@ -12,6 +12,11 @@ use idraft_core::library::{JobState, LibraryApi, ModelState};
 use idraft_library::Library;
 
 const WAIT: Duration = Duration::from_secs(60);
+/// `base` joined part by part, so Windows gets one separator throughout.
+fn under(base: &Path, rel: &str) -> PathBuf {
+    rel.split('/').fold(base.to_path_buf(), |p, c| p.join(c))
+}
+
 const RAW: &str = "/kicad/libraries/kicad-packages3D/-/raw/10.0.8";
 
 fn official(server: &Server) -> (tempfile::TempDir, Library) {
@@ -42,9 +47,10 @@ fn model_cached_after_fetch() {
     let st = lib.wait(fetch.job_id.unwrap(), WAIT);
     assert_eq!(st.state, JobState::Done, "{:?}", st.error);
 
-    let want = tmp
-        .path()
-        .join("models/10.0.8/Resistor_SMD.3dshapes/R_0603_1608Metric.step");
+    let want = under(
+        tmp.path(),
+        "models/10.0.8/Resistor_SMD.3dshapes/R_0603_1608Metric.step",
+    );
     assert_eq!(
         lib.footprint(id).unwrap().model,
         ModelState::Available {
@@ -68,9 +74,11 @@ fn model_prefers_step() {
     assert!(server.hits().contains(&step));
     assert!(!server.hits().iter().any(|h| h.ends_with(".wrl")));
     assert!(
-        tmp.path()
-            .join("models/10.0.8/LED_SMD.3dshapes/LED_0603_1608Metric.step")
-            .exists()
+        under(
+            tmp.path(),
+            "models/10.0.8/LED_SMD.3dshapes/LED_0603_1608Metric.step"
+        )
+        .exists()
     );
 }
 
@@ -110,11 +118,14 @@ fn folder_model_is_available_locally() {
         fs::copy(fx.join(lib_dir).join(file), root.join(lib_dir).join(file)).unwrap();
     }
     // KiCad's own layout: <root>/3dmodels/<Lib>.3dshapes/…
-    let r = root.join("3dmodels/Resistor_SMD.3dshapes/R_0603_1608Metric.step");
+    let r = under(
+        &root,
+        "3dmodels/Resistor_SMD.3dshapes/R_0603_1608Metric.step",
+    );
     fs::create_dir_all(r.parent().unwrap()).unwrap();
     fs::write(&r, b"r").unwrap();
     // A .3dshapes folder next to the .pretty one; a .wrl is used when no .step exists.
-    let led = root.join("LED_SMD.3dshapes/LED_0603_1608Metric.wrl");
+    let led = under(&root, "LED_SMD.3dshapes/LED_0603_1608Metric.wrl");
     fs::create_dir_all(led.parent().unwrap()).unwrap();
     fs::write(&led, b"led").unwrap();
 

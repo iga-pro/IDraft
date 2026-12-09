@@ -6,7 +6,6 @@ import type { ItemKind } from '../../lib/ipc';
 import { libraryStore, useLibrary } from '../../stores/library';
 import { EmptyLibraries } from './EmptyLibraries';
 import { ItemCard } from './ItemCard';
-import { JobProgress } from './JobProgress';
 import { hitKey, ResultList } from './ResultList';
 
 const KINDS: { kind: ItemKind | null; key: string }[] = [
@@ -70,11 +69,6 @@ export function LibraryView() {
           onUseKicad={(path) => void store.getState().addFolder(path)}
           onAddFolder={() => void pickLibraryFolder()}
         />
-        {busy && (
-          <div className="flex justify-center border-t border-line bg-surface py-2 text-xs text-ink-soft">
-            <JobProgress jobs={jobs} />
-          </div>
-        )}
       </main>
     );
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import schemas from './__fixtures__/schemas.json';
-import { coerceParams, fieldsFromSchema } from './schemaForm';
+import { coerceParams, fieldsFromSchema } from './schemaFields';
 
 describe('fieldsFromSchema', () => {
   it('reads a required string', () => {

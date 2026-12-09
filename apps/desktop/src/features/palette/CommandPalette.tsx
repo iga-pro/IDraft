@@ -5,7 +5,7 @@ import { listCommands, type CommandInfo } from '../../lib/ipc';
 import { projectStore } from '../../stores/project';
 import { settingsStore } from '../../stores/settings';
 import { projectActions } from '../project/useProjectActions';
-import { fieldsFromSchema, type Field } from './schemaForm';
+import { fieldsFromSchema, type Field } from './schemaFields';
 import { SchemaForm } from './SchemaForm';
 import { searchCommands, type PaletteItem } from './search';
 

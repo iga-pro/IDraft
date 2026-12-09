@@ -2,7 +2,7 @@ import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialo
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
-import { coerceParams, type Field } from './schemaForm';
+import { coerceParams, type Field } from './schemaFields';
 
 function useFieldLabel() {
   const { t } = useTranslation();

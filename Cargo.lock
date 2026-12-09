@@ -1918,6 +1918,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "idraft-mcp-server"
+version = "0.0.1"
+dependencies = [
+ "idraft-core",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "image"
 version = "0.25.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"

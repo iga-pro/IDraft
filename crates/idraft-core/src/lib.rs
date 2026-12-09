@@ -4,6 +4,7 @@
 //! the desktop app, the headless mode and the MCP server.
 
 pub mod error;
+pub mod history;
 pub mod model;
 
 pub use error::{CoreError, ErrorCode};

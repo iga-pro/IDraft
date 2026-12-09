@@ -116,7 +116,7 @@ impl Ctx<'_> {
 /// Owns the open project and the command registry.
 pub struct Engine {
     registry: Registry,
-    session: Session,
+    pub(crate) session: Session,
     /// An agent whose transaction was aborted by someone else; its next
     /// command is refused once with `transaction_aborted`.
     aborted: Option<Origin>,

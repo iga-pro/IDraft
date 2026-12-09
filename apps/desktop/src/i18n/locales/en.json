@@ -43,6 +43,14 @@
     "rollback_transaction": {
       "title": "Cancel grouped step",
       "description": "Discard every change since the grouped step started."
+    },
+    "agent_changes_summary": {
+      "title": "What agents changed",
+      "description": "Show what AI agents changed and what you edited after them."
+    },
+    "agent_changes_revert": {
+      "title": "Revert agents' changes",
+      "description": "Set everything AI agents changed back, as one step you can undo."
     }
   },
   "actions": {
@@ -139,7 +147,8 @@
   "params": {
     "name": "Name",
     "path": "File",
-    "label": "Step name"
+    "label": "Step name",
+    "include_conflicts": "Also revert what I edited after the agent"
   },
   "help": {
     "menu": "Help",

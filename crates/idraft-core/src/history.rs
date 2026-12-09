@@ -4,6 +4,8 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{CoreError, ErrorCode};
+use serde_json::Value;
+
 use crate::model::{Change, Direction, Document, Target};
 
 /// Who initiated an action. Shown in the history and used to undo an
@@ -24,6 +26,25 @@ pub struct Transaction {
     pub changes: Vec<Change>,
     #[serde(skip)]
     seq: u64,
+}
+
+/// What "revert everything agents did" would touch.
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+pub struct RevertPlan {
+    /// Agent steps in the undo history.
+    pub steps: usize,
+    /// Everything those steps changed.
+    pub targets: Vec<Target>,
+    /// Targets the person (or a plugin) changed again after the agent.
+    pub conflicts: Vec<Target>,
+}
+
+/// Agent edits found in the undo history.
+pub(crate) struct AgentEdits {
+    pub steps: usize,
+    /// Each agent-changed target with its value before the first agent change.
+    pub first: Vec<(Target, Option<Value>)>,
+    pub conflicts: Vec<Target>,
 }
 
 /// Undo/redo stacks plus at most one open transaction.
@@ -164,6 +185,40 @@ impl History {
 
     pub fn transaction_open(&self) -> bool {
         self.open.is_some()
+    }
+
+    /// Agent-changed targets with their value before the first agent change,
+    /// plus the targets changed again later by someone else.
+    pub(crate) fn pre_agent_values(&self) -> AgentEdits {
+        let mut steps = 0;
+        let mut first: Vec<(Target, Option<Value>)> = Vec::new();
+        let mut conflicts: Vec<Target> = Vec::new();
+        for t in &self.undo {
+            let by_agent = matches!(t.origin, Origin::Agent { .. });
+            steps += usize::from(by_agent);
+            for c in &t.changes {
+                let seen = first.iter().any(|(target, _)| *target == c.target);
+                if by_agent && !seen {
+                    first.push((c.target.clone(), c.before.clone()));
+                } else if !by_agent && seen && !conflicts.contains(&c.target) {
+                    conflicts.push(c.target.clone());
+                }
+            }
+        }
+        AgentEdits {
+            steps,
+            first,
+            conflicts,
+        }
+    }
+
+    pub fn agent_revert_plan(&self) -> RevertPlan {
+        let edits = self.pre_agent_values();
+        RevertPlan {
+            steps: edits.steps,
+            targets: edits.first.into_iter().map(|(t, _)| t).collect(),
+            conflicts: edits.conflicts,
+        }
     }
 
     /// True when the document differs from the last saved (or initial) state.

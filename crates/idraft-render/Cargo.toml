@@ -13,6 +13,9 @@ serde.workspace = true
 schemars.workspace = true
 ttf-parser = "0.25"
 fontdb = "0.24"
+tiny-skia = "0.12"
+pdf-writer = "0.15"
 
 [dev-dependencies]
 serde_json.workspace = true
+tempfile.workspace = true

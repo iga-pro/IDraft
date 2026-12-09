@@ -216,5 +216,37 @@
       "install_failed": "无法安装更新。",
       "no_update": "没有可安装的更新。"
     }
+  },
+  "history": {
+    "agentStep": "智能体（{{client}}）：{{step}}"
+  },
+  "agent": {
+    "indicator": {
+      "off": "AI 智能体已关闭",
+      "port_in_use": "MCP：端口 {{port}} 已被占用",
+      "error": "MCP 无法启动",
+      "idle": "没有已连接的智能体",
+      "connected": "已连接：{{client}}",
+      "working": "{{client}} 正在工作…"
+    },
+    "panelTitle": "智能体活动",
+    "clients": "智能体",
+    "noClients": "自 IDraft 启动以来没有智能体连接。",
+    "noCalls": "智能体的调用将显示在这里。",
+    "done": "完成",
+    "failed": "失败",
+    "revertAll": "撤销智能体所做的一切",
+    "busy": "{{client}} 正在执行一个步骤…",
+    "abort": "中止",
+    "conflictsTitle": "其中一部分在智能体之后被你修改过",
+    "conflictsBody": "这些内容保持你修改后的样子。智能体的其余更改可以撤销。",
+    "revertRest": "撤销其余更改",
+    "doNothing": "什么都不做",
+    "targets": {
+      "meta": "项目名称和设置",
+      "entity": "对象 {{id}}"
+    },
+    "reverted": "已撤销智能体的更改。按 Ctrl+Z 可恢复。",
+    "nothing": "智能体尚未做任何更改。"
   }
 }

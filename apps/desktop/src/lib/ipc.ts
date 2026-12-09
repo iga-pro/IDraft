@@ -75,6 +75,45 @@ export type Target = { kind: 'meta' } | { kind: 'entity'; id: string };
 export interface StateChanged {
   state: EngineState;
   changed: Target[];
+  /** Who ran the command: the person, an agent or a plugin. */
+  origin: Origin;
+  command: string;
+  ok: boolean;
+}
+
+/** One MCP call by an agent (the agent panel's feed). */
+export interface ActivityEntry {
+  at_ms: number;
+  client: string;
+  tool: string;
+  params: unknown;
+  ok: boolean;
+  error_code: string | null;
+}
+
+export interface ClientPresence {
+  client: string;
+  last_seen_ms: number;
+  /** Sent a request within the last 2 minutes. */
+  connected: boolean;
+}
+
+export interface McpStatus {
+  enabled: boolean;
+  port: number;
+  running: boolean;
+  error: 'port_in_use' | 'io' | null;
+  token: string;
+  clients: ClientPresence[];
+  recent: ActivityEntry[];
+}
+
+/** Result of the `agent_changes_summary` command. */
+export interface RevertPlan {
+  steps: number;
+  targets: Target[];
+  /** Changed again by the person after the agent; left as they are. */
+  conflicts: Target[];
 }
 
 export interface AppInfo {
@@ -106,6 +145,27 @@ export function appInfo(): Promise<AppInfo> {
 
 export function onStateChanged(cb: (e: StateChanged) => void): Promise<UnlistenFn> {
   return listen<StateChanged>('state-changed', (event) => cb(event.payload));
+}
+
+export function onAgentActivity(cb: (e: ActivityEntry) => void): Promise<UnlistenFn> {
+  return listen<ActivityEntry>('agent-activity', (event) => cb(event.payload));
+}
+
+export function mcpStatus(): Promise<McpStatus> {
+  return invoke<McpStatus>('mcp_status');
+}
+
+export function mcpSet(enabled: boolean, port: number): Promise<McpStatus> {
+  return invoke<McpStatus>('mcp_set', { enabled, port });
+}
+
+export function mcpNewToken(): Promise<McpStatus> {
+  return invoke<McpStatus>('mcp_new_token');
+}
+
+/** Rolls back the transaction an agent left open (the busy banner's button). */
+export function abortTransaction(): Promise<void> {
+  return invoke('abort_transaction');
 }
 
 /** Fired by the shell when the window is closed while the project has unsaved changes. */

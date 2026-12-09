@@ -216,5 +216,37 @@
       "install_failed": "The update could not be installed.",
       "no_update": "There is no update to install."
     }
+  },
+  "history": {
+    "agentStep": "Agent ({{client}}): {{step}}"
+  },
+  "agent": {
+    "indicator": {
+      "off": "AI agents are off",
+      "port_in_use": "MCP: port {{port}} is in use",
+      "error": "MCP could not start",
+      "idle": "No agent connected",
+      "connected": "Connected: {{client}}",
+      "working": "{{client}} is working…"
+    },
+    "panelTitle": "Agent activity",
+    "clients": "Agents",
+    "noClients": "No agent has connected since IDraft started.",
+    "noCalls": "Agent calls will appear here.",
+    "done": "Done",
+    "failed": "Failed",
+    "revertAll": "Undo everything agents did",
+    "busy": "{{client}} is in the middle of a step…",
+    "abort": "Abort",
+    "conflictsTitle": "You changed some of this after the agent",
+    "conflictsBody": "These stay as you left them. The rest of the agents’ changes can be undone.",
+    "revertRest": "Revert the rest",
+    "doNothing": "Do nothing",
+    "targets": {
+      "meta": "Project name and settings",
+      "entity": "Object {{id}}"
+    },
+    "reverted": "Agents’ changes undone. Press Ctrl+Z to bring them back.",
+    "nothing": "Agents have not changed anything yet."
   }
 }

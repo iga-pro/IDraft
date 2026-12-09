@@ -1,5 +1,5 @@
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
-import { confirmClose } from '../../lib/ipc';
+import { confirmClose, type Origin } from '../../lib/ipc';
 import { i18n } from '../../i18n';
 import { projectStore } from '../../stores/project';
 import { settingsStore } from '../../stores/settings';
@@ -89,7 +89,12 @@ export const projectActions = {
   },
 };
 
-/** Translated name of a history step: a command id or a free-form transaction label. */
-export function stepLabel(label: string): string {
-  return i18n.t(`commands.${label}.title`, { defaultValue: label });
+/**
+ * Translated name of a history step: a command id or a free-form transaction
+ * label. Steps made by an agent name the agent.
+ */
+export function stepLabel(label: string, origin?: Origin | null): string {
+  const step = i18n.t(`commands.${label}.title`, { defaultValue: label });
+  if (origin?.kind !== 'agent') return step;
+  return i18n.t('history.agentStep', { client: origin.session, step });
 }

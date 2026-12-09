@@ -82,7 +82,7 @@ export function TopBar({
               data-testid="undo"
               label={
                 state?.undo_label
-                  ? t('actions.undoWhat', { what: stepLabel(state.undo_label) })
+                  ? t('actions.undoWhat', { what: stepLabel(state.undo_label, state.undo_origin) })
                   : t('actions.undo')
               }
               icon={<Undo2 size={17} />}
@@ -93,7 +93,7 @@ export function TopBar({
               data-testid="redo"
               label={
                 state?.redo_label
-                  ? t('actions.redoWhat', { what: stepLabel(state.redo_label) })
+                  ? t('actions.redoWhat', { what: stepLabel(state.redo_label, state.redo_origin) })
                   : t('actions.redo')
               }
               icon={<Redo2 size={17} />}

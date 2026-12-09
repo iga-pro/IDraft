@@ -137,5 +137,41 @@
     "name": "Name",
     "path": "File",
     "label": "Step name"
+  },
+  "help": {
+    "menu": "Help",
+    "about": "About IDraft",
+    "donate": "Support the project",
+    "sources": "Where to download IDraft"
+  },
+  "firstRun": {
+    "title": "Download IDraft only from official sources",
+    "body": "IDraft is free and open source. The only official places to get it are:",
+    "warning": "Copies from other websites may be modified and can harm your computer. IDraft checks itself against the official release every time it starts.",
+    "ack": "Got it"
+  },
+  "about": {
+    "title": "About IDraft",
+    "tagline": "Open-source circuit board design, made for people and AI agents.",
+    "version": "Version",
+    "official": "official build",
+    "unofficial": "unofficial build",
+    "platform": "Platform",
+    "publisher": "Publisher",
+    "source": "Source code",
+    "license": "License"
+  },
+  "donate": {
+    "title": "Support the project",
+    "intro": "IDraft is free and always will be. If it helps you, you can support its development with crypto:",
+    "btc": "Bitcoin (BTC)",
+    "btcNote": "Bitcoin network",
+    "eth": "Ethereum (ETH)",
+    "ethNote": "Ethereum network",
+    "ton": "TON",
+    "tonNote": "Toncoin · GRAM · USDT (TON network)",
+    "copy": "Copy address",
+    "copied": "Copied",
+    "networkWarning": "Send only on the network shown next to each address — coins sent on another network may be lost."
   }
 }

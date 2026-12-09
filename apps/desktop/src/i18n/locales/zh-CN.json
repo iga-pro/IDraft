@@ -137,5 +137,41 @@
     "name": "名称",
     "path": "文件",
     "label": "步骤名称"
+  },
+  "help": {
+    "menu": "帮助",
+    "about": "关于 IDraft",
+    "donate": "支持本项目",
+    "sources": "在哪里下载 IDraft"
+  },
+  "firstRun": {
+    "title": "请仅从官方渠道下载 IDraft",
+    "body": "IDraft 免费且开源。官方下载渠道只有：",
+    "warning": "其他网站上的副本可能被篡改，并可能危害你的电脑。IDraft 每次启动时都会与官方发布版本进行校验。",
+    "ack": "知道了"
+  },
+  "about": {
+    "title": "关于 IDraft",
+    "tagline": "开源电路板设计工具，为人类和 AI 代理打造。",
+    "version": "版本",
+    "official": "官方构建",
+    "unofficial": "非官方构建",
+    "platform": "平台",
+    "publisher": "发布者",
+    "source": "源代码",
+    "license": "许可证"
+  },
+  "donate": {
+    "title": "支持本项目",
+    "intro": "IDraft 免费，并将永远免费。如果它对你有帮助，可以用加密货币支持开发：",
+    "btc": "比特币 (BTC)",
+    "btcNote": "比特币网络",
+    "eth": "以太坊 (ETH)",
+    "ethNote": "以太坊网络",
+    "ton": "TON",
+    "tonNote": "Toncoin · GRAM · USDT（TON 网络）",
+    "copy": "复制地址",
+    "copied": "已复制",
+    "networkWarning": "请仅通过地址旁标注的网络转账，通过其他网络发送的资产可能会丢失。"
   }
 }

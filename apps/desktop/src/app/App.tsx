@@ -1,16 +1,20 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { HelpMenu, type HelpItem } from '../components/HelpMenu';
 import { StatusBar } from '../components/StatusBar';
 import { Toaster } from '../components/Toast';
 import { TopBar } from '../components/TopBar';
 import { ProjectView } from '../features/project/ProjectView';
+import { AboutDialog } from '../features/about/AboutDialog';
+import { DonateDialog } from '../features/donate/DonateDialog';
+import { FirstRunDialog } from '../features/firstRun/FirstRunDialog';
 import { CommandPalette } from '../features/palette/CommandPalette';
 import { UnsavedDialog } from '../features/project/unsavedDialog';
 import { projectActions } from '../features/project/useProjectActions';
 import { SettingsDialog } from '../features/settings/SettingsDialog';
 import { StartScreen } from '../features/start/StartScreen';
 import { setI18nLanguage } from '../i18n';
-import { appInfo, onCloseRequested, onStateChanged } from '../lib/ipc';
+import { appInfo, onCloseRequested, onStateChanged, type AppInfo } from '../lib/ipc';
 import { projectStore, useProject } from '../stores/project';
 import { useSettings } from '../stores/settings';
 import { watchTheme } from '../theme/theme';
@@ -24,7 +28,10 @@ export function App() {
   const language = useSettings((s) => s.language);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [version, setVersion] = useState<string | null>(null);
+  const [info, setInfo] = useState<AppInfo | null>(null);
+  const [help, setHelp] = useState<HelpItem | null>(null);
+  const firstRunAcknowledged = useSettings((s) => s.firstRunAcknowledged);
+  const acknowledgeFirstRun = useSettings((s) => s.acknowledgeFirstRun);
 
   useEffect(() => watchTheme(theme), [theme]);
   useEffect(() => {
@@ -34,7 +41,7 @@ export function App() {
   useEffect(() => {
     const store = projectStore();
     store.getState().refresh();
-    appInfo().then((i) => setVersion(i.version));
+    appInfo().then(setInfo);
     const unlisteners = [
       onStateChanged((e) => store.getState().setState(e.state)),
       onCloseRequested(() => projectActions.closeWindow()),
@@ -82,11 +89,29 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col">
-      <TopBar onPalette={() => setPaletteOpen(true)} onSettings={() => setSettingsOpen(true)} />
+      <TopBar
+        onPalette={() => setPaletteOpen(true)}
+        onSettings={() => setSettingsOpen(true)}
+        menu={<HelpMenu onSelect={setHelp} />}
+      />
       {hasProject ? <ProjectView /> : <StartScreen />}
-      <StatusBar version={version} />
+      <StatusBar version={info?.version ?? null} />
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <AboutDialog
+        open={help === 'about'}
+        info={info}
+        onClose={() => setHelp(null)}
+        onDonate={() => setHelp('donate')}
+      />
+      <DonateDialog open={help === 'donate'} onClose={() => setHelp(null)} />
+      <FirstRunDialog
+        open={!firstRunAcknowledged || help === 'sources'}
+        onAcknowledge={() => {
+          setHelp(null);
+          void acknowledgeFirstRun();
+        }}
+      />
       <UnsavedDialog />
       <Toaster />
     </div>

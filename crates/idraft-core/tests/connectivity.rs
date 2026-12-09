@@ -162,8 +162,9 @@ fn hierarchical_label_to_sheet_pin() {
     let nets = solve(&b);
     let n = net_with(&nets, "R1.1");
     assert_eq!(pins(n), ["R1.1", "R2.1"]);
-    assert_eq!(n.name, "/Power/VIN");
-    assert_eq!(n.aliases, ["/PWR"]);
+    // As in KiCad, a local label outranks a hierarchical one.
+    assert_eq!(n.name, "/PWR");
+    assert_eq!(n.aliases, ["/Power/VIN"]);
     assert!(!same_net(&nets, "R1.1", "R2.2"));
 }
 
@@ -447,4 +448,50 @@ fn unnamed_net_adds_the_pad_to_a_repeated_pin_name() {
         net_with(&nets, "D1.2").name,
         "unconnected-(D1-A{slash}B-Pad2)"
     );
+}
+
+#[test]
+fn bus_member_of_the_parent_names_the_net() {
+    // KiCad names a net that leaves a sheet through a bus after the parent's
+    // bus member (`/DATA0`), even with no wire for it on the parent.
+    let mut b = B::new();
+    let root = b.root.clone();
+    let pin_at = p(100.0, 22.54);
+    let child = b.child("Bus", &[("D[0..1]", pin_at)]);
+    b.bus_on(&root, pin_at, p(80.0, 22.54));
+    b.label(LabelKind::Local, "DATA[0..1]", p(90.0, 22.54));
+    b.bus_on(&child, p(10.16, 10.16), p(30.48, 10.16));
+    b.label_on(&child, LabelKind::Hierarchical, "D[0..1]", p(10.16, 10.16));
+    b.sym(&child, "Basic:R", "R3", "1k", p(50.8, 50.8));
+    b.label_on(&child, LabelKind::Local, "D0", p(50.8, 46.99));
+    let nets = solve(&b);
+    let n = net_with(&nets, "R3.1");
+    assert_eq!(n.name, "/DATA0");
+    assert_eq!(n.aliases, ["/Bus/D0"]);
+}
+
+#[test]
+fn power_flag_pin_does_not_name_a_net() {
+    let mut b = B::new();
+    let root = b.root.clone();
+    b.sym(&root, "Erc:Drv", "D1", "Drv", p(100.0, 50.0));
+    b.sym(&root, "power:PWR_FLAG", "#FLG01", "PWR_FLAG", p(80.0, 50.0));
+    b.wire(&[p(80.0, 50.0), p(94.92, 50.0)]);
+    let nets = solve(&b);
+    assert_eq!(net_with(&nets, "D1.1").name, "Net-(D1-IN)");
+}
+
+#[test]
+fn slash_in_a_label_is_the_same_as_its_escape() {
+    // KiCad files spell `/` in a label as `{slash}`, older ones as `/`;
+    // both are one net, named with the escape (a `/` would read as a sheet).
+    let mut b = B::new();
+    b.r("R1", p(50.8, 50.8));
+    b.r("R2", p(63.5, 50.8));
+    b.label(LabelKind::Local, "VPP/MCLR", p(50.8, 46.99));
+    b.label(LabelKind::Local, "VPP{slash}MCLR", p(63.5, 46.99));
+    let nets = solve(&b);
+    let n = net_with(&nets, "R1.1");
+    assert_eq!(pins(n), ["R1.1", "R2.1"]);
+    assert_eq!(n.name, "/VPP{slash}MCLR");
 }

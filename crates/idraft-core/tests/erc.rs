@@ -9,6 +9,7 @@ use common::schlib::sch_engine;
 use idraft_core::engine::Engine;
 use idraft_core::schematic::connectivity::Connectivity;
 use idraft_core::schematic::erc::{ErcSettings, check};
+use idraft_core::schematic::model::LabelKind;
 use serde_json::{Value, json};
 
 fn part(e: &mut Engine, lib_id: &str, at: [f64; 2], props: Value) -> Value {
@@ -390,4 +391,22 @@ fn sheet_pin_without_label() {
         .collect();
     assert_eq!(found.len(), 1, "{v:?}");
     assert_eq!(found[0].params["label"], "EN");
+}
+
+#[test]
+fn escaped_slash_matches_a_bare_one() {
+    // `A/B` on the box and `A{slash}B` inside are one connection (KiCad).
+    let mut b = B::new();
+    let child = b.child("Child", &[("A/B", p(100.0, 22.54))]);
+    b.label_on(&child, LabelKind::Hierarchical, "A{slash}B", p(50.8, 46.99));
+    let v = check(
+        &b.doc,
+        &Connectivity::build(&b.doc),
+        &ErcSettings::default(),
+    );
+    assert!(
+        !v.iter()
+            .any(|x| x.rule == idraft_core::schematic::erc::RuleId::HierLabelMismatch),
+        "{v:?}"
+    );
 }

@@ -9,7 +9,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::annotate::split_ref;
-use super::connectivity::{Connectivity, PinRef};
+use super::connectivity::{Connectivity, PinRef, net_text};
 use super::geom::{lib_of, on_interior, pin_points};
 use super::model::LabelKind;
 use super::units::{Nm, Pt, to_mm};
@@ -703,12 +703,12 @@ fn labels(doc: &Document, conn: &Connectivity, out: &mut Out) {
         }
     }
     for (sheet, ls) in &hier {
-        let pins: BTreeSet<&str> = boxes
+        let pins: BTreeSet<String> = boxes
             .get(sheet)
-            .map(|(_, b)| b.pins.iter().map(|p| p.name.as_str()).collect())
+            .map(|(_, b)| b.pins.iter().map(|p| net_text(&p.name)).collect())
             .unwrap_or_default();
         for (id, l) in ls {
-            if !pins.contains(l.text.as_str()) {
+            if !pins.contains(&net_text(&l.text)) {
                 out.push(
                     RuleId::HierLabelMismatch,
                     None,
@@ -726,12 +726,12 @@ fn labels(doc: &Document, conn: &Connectivity, out: &mut Out) {
         }
     }
     for (child, (box_id, b)) in &boxes {
-        let names: BTreeSet<&str> = hier
+        let names: BTreeSet<String> = hier
             .get(child)
-            .map(|ls| ls.iter().map(|(_, l)| l.text.as_str()).collect())
+            .map(|ls| ls.iter().map(|(_, l)| net_text(&l.text)).collect())
             .unwrap_or_default();
         for p in &b.pins {
-            if !names.contains(p.name.as_str()) {
+            if !names.contains(&net_text(&p.name)) {
                 out.push(
                     RuleId::HierLabelMismatch,
                     None,

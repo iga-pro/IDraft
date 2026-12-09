@@ -161,6 +161,12 @@ fn escape_net(s: &str) -> String {
         .collect()
 }
 
+/// A label's text as a net name part: KiCad writes `/` as `{slash}`, and
+/// older files the bare `/`; both mean the same net.
+pub(crate) fn net_text(text: &str) -> String {
+    text.replace('/', "{slash}")
+}
+
 /// KiCad's default name for a net a pin drives (`SCH_PIN::GetDefaultNetName`).
 fn default_net_name(p: &PinRef, unconnected: bool) -> String {
     let prefix = if unconnected {
@@ -396,12 +402,12 @@ fn build_sheet(doc: &Document, sheet: &EntityId) -> (SheetGraph, Vec<EntityId>) 
             Entity::Label(l) => elems.push(Elem::Label {
                 id: id.clone(),
                 kind: l.kind,
-                text: l.text.clone(),
+                text: net_text(&l.text),
                 at: l.at,
             }),
             Entity::SheetSymbol(b) => elems.extend(b.pins.iter().map(|p| Elem::SheetPin {
                 bx: id.clone(),
-                name: p.name.clone(),
+                name: net_text(&p.name),
                 at: p.at,
             })),
             Entity::Junction(j) => elems.push(Elem::Junction { at: j.at }),
@@ -651,9 +657,14 @@ impl Connectivity {
             }
             id
         };
+        let paths = sheet_paths(doc);
+        // Names a bus label gives its members, by key node: KiCad names a
+        // net after them even where no wire carries the member.
+        let mut member_names: Vec<(usize, Cand)> = Vec::new();
         let mut at = 0;
         let mut pos: HashMap<(EntityId, usize), usize> = HashMap::new();
         for (s, g) in &self.sheets {
+            let (path, depth) = paths.get(s).cloned().unwrap_or_else(|| ("/".into(), 0));
             for (k, sub) in g.subnets.iter().enumerate() {
                 let me = at;
                 at += 1;
@@ -665,15 +676,21 @@ impl Connectivity {
                     };
                     let kid = key(kk, &mut uf);
                     uf.union(me, kid);
-                    if sub.bus
-                        && *kind == LabelKind::Global
-                        && let Some(members) = expand_bus(text)
-                    {
-                        for m in members {
-                            let a = key(Key::Local(s.clone(), m.clone()), &mut uf);
-                            let b = key(Key::Global(m), &mut uf);
-                            uf.union(a, b);
-                        }
+                    let Some(members) = sub.bus.then(|| expand_bus(text)).flatten() else {
+                        continue;
+                    };
+                    for m in members {
+                        let a = key(Key::Local(s.clone(), m.clone()), &mut uf);
+                        let cand = match kind {
+                            LabelKind::Global => {
+                                let b = key(Key::Global(m.clone()), &mut uf);
+                                uf.union(a, b);
+                                (CLASS_GLOBAL, 0, m)
+                            }
+                            LabelKind::Local => (CLASS_LOCAL, depth, format!("{path}{m}")),
+                            LabelKind::Hierarchical => (CLASS_HIER, depth, format!("{path}{m}")),
+                        };
+                        member_names.push((a, cand));
                     }
                 }
                 for p in &sub.pins {
@@ -710,14 +727,17 @@ impl Connectivity {
             }
         }
 
-        let paths = sheet_paths(doc);
         let mut by_root: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for i in 0..n {
             by_root.entry(uf.find(i)).or_default().push(i);
         }
+        let mut extra: HashMap<usize, Vec<Cand>> = HashMap::new();
+        for (node, cand) in member_names {
+            extra.entry(uf.find(node)).or_default().push(cand);
+        }
         self.groups.clear();
         self.group_of.clear();
-        for members in by_root.into_values() {
+        for (root, members) in by_root {
             let members: Vec<(EntityId, usize)> =
                 members.into_iter().map(|i| index[i].clone()).collect();
             let subs: Vec<(&EntityId, &Subnet)> = members
@@ -725,7 +745,11 @@ impl Connectivity {
                 .map(|(s, k)| (s, &self.sheets[s].subnets[*k]))
                 .collect();
             let bus = subs.iter().all(|(_, s)| s.bus);
-            let (name, aliases) = name_group(&subs, &paths);
+            let (name, aliases) = name_group(
+                &subs,
+                &paths,
+                extra.get(&root).map(Vec::as_slice).unwrap_or(&[]),
+            );
             let gi = self.groups.len();
             for m in &members {
                 self.group_of.insert(m.clone(), gi);
@@ -864,20 +888,28 @@ fn sheet_paths(doc: &Document) -> HashMap<EntityId, (String, usize)> {
     out
 }
 
-/// Name and aliases: power, then global, hierarchical, local labels
-/// (shallower sheets first); without labels `Net-(R1-Pad1)` after the
-/// first pin, or `unconnected-(R1-Pad1)` for a lone pin.
+/// A name a net could take: `(class, sheet depth, name)`, best first.
+type Cand = (u8, usize, String);
+const CLASS_POWER: u8 = 0;
+const CLASS_GLOBAL: u8 = 1;
+const CLASS_LOCAL: u8 = 2;
+const CLASS_HIER: u8 = 3;
+
+/// Name and aliases, after KiCad: power, then global, local, hierarchical
+/// labels (shallower sheets first), bus members named by bus labels
+/// (`extra`) among them; without labels `Net-(R1-Pad1)` or a pin's name.
 fn name_group(
     subs: &[(&EntityId, &Subnet)],
     paths: &HashMap<EntityId, (String, usize)>,
+    extra: &[Cand],
 ) -> (String, Vec<String>) {
-    let mut cands: Vec<(u8, usize, String)> = Vec::new();
+    let mut cands: Vec<Cand> = extra.to_vec();
     let mut pins: Vec<&PinRef> = Vec::new();
     for (s, sub) in subs {
         let (path, depth) = paths.get(*s).cloned().unwrap_or_else(|| ("/".into(), 0));
         for p in &sub.pins {
             if let Some(n) = &p.power_net {
-                cands.push((0, 0, n.clone()));
+                cands.push((CLASS_POWER, 0, n.clone()));
             }
             pins.push(p);
         }
@@ -886,9 +918,9 @@ fn name_group(
         }
         for (_, kind, text) in &sub.labels {
             match kind {
-                LabelKind::Global => cands.push((1, 0, text.clone())),
-                LabelKind::Hierarchical => cands.push((2, depth, format!("{path}{text}"))),
-                LabelKind::Local => cands.push((3, depth, format!("{path}{text}"))),
+                LabelKind::Global => cands.push((CLASS_GLOBAL, 0, text.clone())),
+                LabelKind::Local => cands.push((CLASS_LOCAL, depth, format!("{path}{text}"))),
+                LabelKind::Hierarchical => cands.push((CLASS_HIER, depth, format!("{path}{text}"))),
             }
         }
     }
@@ -907,7 +939,13 @@ fn name_group(
     // KiCad: a no-connect flag or a lone pin makes the name `unconnected-`;
     // names without `-Pad` win, then the smallest as a plain string.
     let flagged = subs.iter().any(|(_, sub)| !sub.no_connects.is_empty()) || pins.len() == 1;
-    let best = pins
+    // Power symbols (a PWR_FLAG's pin) name nothing while a part is there.
+    let parts: Vec<&PinRef> = pins
+        .iter()
+        .copied()
+        .filter(|p| !p.reference.starts_with('#'))
+        .collect();
+    let best = if parts.is_empty() { &pins } else { &parts }
         .iter()
         .map(|p| default_net_name(p, flagged || p.electrical == "no_connect"))
         .min_by(|a, b| {

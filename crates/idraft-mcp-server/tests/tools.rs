@@ -193,6 +193,14 @@ async fn every_tool_callable() {
             json!({"sheet": sheet, "name": "PSU"}),
         ),
         (sch("sch_set_sheet"), json!({"sheet": sheet, "frame": "A3"})),
+        (sch("sch_scene"), json!({"sheet": sheet})),
+        (sch("sch_list"), json!({"types": ["symbol"]})),
+        (sch("sch_get"), json!({"id": id})),
+        (
+            sch("sch_query"),
+            json!({"sheet": sheet, "at": [25.4, 25.4]}),
+        ),
+        (sch("sch_attached_wires"), json!({"ids": [id]})),
         (sch("sch_delete"), json!({"ids": [id]})),
         (sch("sch_delete_sheet"), json!({"sheet": sheet})),
     ] {

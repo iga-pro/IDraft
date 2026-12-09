@@ -179,6 +179,26 @@
     "sch_get_netlist": {
       "title": "网表",
       "description": "显示原理图的网络和元件。"
+    },
+    "sch_scene": {
+      "title": "图纸绘制",
+      "description": "图纸的绘制图元，每个对象一组。"
+    },
+    "sch_list": {
+      "title": "列出原理图对象",
+      "description": "原理图对象及其一行摘要。"
+    },
+    "sch_get": {
+      "title": "获取原理图对象",
+      "description": "完整的原理图对象，元件附带引脚。"
+    },
+    "sch_query": {
+      "title": "查找对象",
+      "description": "某点处、矩形内或网络上的对象。"
+    },
+    "sch_attached_wires": {
+      "title": "相连导线",
+      "description": "随给定对象一起移动的导线端点。"
     }
   },
   "actions": {

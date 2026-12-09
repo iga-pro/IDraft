@@ -179,6 +179,26 @@
     "sch_get_netlist": {
       "title": "Netlist",
       "description": "Show the schematic's nets and parts."
+    },
+    "sch_scene": {
+      "title": "Sheet drawing",
+      "description": "Drawing primitives of a sheet, one chunk per object."
+    },
+    "sch_list": {
+      "title": "List schematic objects",
+      "description": "Objects of the schematic with a one-line summary each."
+    },
+    "sch_get": {
+      "title": "Get schematic object",
+      "description": "One schematic object in full, with its pins for parts."
+    },
+    "sch_query": {
+      "title": "Find objects",
+      "description": "Objects at a point, inside a rectangle or on a net."
+    },
+    "sch_attached_wires": {
+      "title": "Attached wires",
+      "description": "Wire ends that move together with the given objects."
     }
   },
   "actions": {

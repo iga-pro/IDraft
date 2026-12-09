@@ -16,6 +16,9 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # Full debug info for every test binary of the workspace fills the runner's
+  # disk; line tables keep backtraces readable at a fraction of the size.
+  CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
   test:
@@ -42,6 +45,12 @@ jobs:
           git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
           git checkout -q --force FETCH_HEAD
           git log -1 --format='Checked out %H'
+
+      - name: Free disk space
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
 
       - name: Linux system packages
         if: runner.os == 'Linux'

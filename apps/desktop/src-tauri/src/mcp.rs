@@ -2,11 +2,17 @@
 //! the person changes the port, turns it off, or makes a new token.
 
 use std::path::PathBuf;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use idraft_mcp_server::{
-    ActivityEntry, ClientPresence, McpConfig, ServeError, ServerHandle, SharedEngine, serve,
+    ActivityEntry, ClientPresence, McpConfig, ServeError, ServerHandle, SharedEngine,
+    request_handover, serve,
 };
+
+/// How long to wait for a background IDraft to free the port after handing
+/// over: up to 50 × 100 ms.
+const TAKE_PORT_TRIES: u32 = 50;
+const TAKE_PORT_WAIT: Duration = Duration::from_millis(100);
 use serde::Serialize;
 
 /// What the "AI agents" settings and the status bar show.
@@ -67,10 +73,42 @@ impl McpRuntime {
         if !self.cfg.enabled {
             return;
         }
-        match serve(self.engine.clone(), &self.cfg).await {
+        let mut result = serve(self.engine.clone(), &self.cfg).await;
+        if matches!(result, Err(ServeError::PortInUse(_))) && self.take_over_background().await {
+            // The background IDraft releases the port as it exits.
+            for _ in 0..TAKE_PORT_TRIES {
+                tokio::time::sleep(TAKE_PORT_WAIT).await;
+                result = serve(self.engine.clone(), &self.cfg).await;
+                if !matches!(result, Err(ServeError::PortInUse(_))) {
+                    break;
+                }
+            }
+        }
+        match result {
             Ok(handle) => self.handle = Some(handle),
             Err(ServeError::PortInUse(_)) => self.serve_error = Some("port_in_use".into()),
             Err(ServeError::Io(_)) => self.serve_error = Some("io".into()),
+        }
+    }
+
+    /// When an agent started IDraft in the background (`--headless`) before
+    /// the person opened the window, that IDraft holds the port and the
+    /// agent's work. If the window has no project yet, take both over, so the
+    /// person sees what the agent did and the agent keeps working here.
+    async fn take_over_background(&self) -> bool {
+        if self.engine.state().project.is_some() {
+            return false;
+        }
+        match request_handover(self.cfg.port, &self.cfg.token).await {
+            Ok(session) => match self.engine.take_over(session) {
+                Ok(()) => true,
+                Err(e) => {
+                    eprintln!("IDraft: could not take over the background project: {e}");
+                    true
+                }
+            },
+            // Another program, or nothing that hands over: keep "port in use".
+            Err(_) => false,
         }
     }
 

@@ -15,6 +15,8 @@ pub use config::{
     APP_IDENTIFIER, CONFIG_FILE, DEFAULT_PORT, McpConfig, app_data_dir, appimage_of,
     current_appimage,
 };
-pub use http::{ServeError, ServerHandle, serve};
+pub use http::{
+    HANDOVER_PATH, ServeError, ServerHandle, request_handover, serve, serve_handing_over,
+};
 pub use server::{GUIDE_URI, IdraftServer, STATE_URI, UNNAMED_AGENT, instructions};
 pub use shared::{EngineEvent, SharedEngine};

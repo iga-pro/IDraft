@@ -240,6 +240,68 @@ impl History {
     }
 }
 
+/// The undo/redo history as plain data, for moving a project to another
+/// IDraft process. It never holds an open transaction.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HistorySnapshot {
+    undo: Vec<StepSnapshot>,
+    redo: Vec<StepSnapshot>,
+    next_seq: u64,
+    saved: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct StepSnapshot {
+    label: String,
+    origin: Origin,
+    changes: Vec<Change>,
+    seq: u64,
+}
+
+impl From<&Transaction> for StepSnapshot {
+    fn from(t: &Transaction) -> Self {
+        Self {
+            label: t.label.clone(),
+            origin: t.origin.clone(),
+            changes: t.changes.clone(),
+            seq: t.seq,
+        }
+    }
+}
+
+impl From<StepSnapshot> for Transaction {
+    fn from(s: StepSnapshot) -> Self {
+        Self {
+            label: s.label,
+            origin: s.origin,
+            changes: s.changes,
+            seq: s.seq,
+        }
+    }
+}
+
+impl History {
+    /// The closed steps. Roll back an open transaction before calling this.
+    pub fn snapshot(&self) -> HistorySnapshot {
+        HistorySnapshot {
+            undo: self.undo.iter().map(Into::into).collect(),
+            redo: self.redo.iter().map(Into::into).collect(),
+            next_seq: self.next_seq,
+            saved: self.saved,
+        }
+    }
+
+    pub fn from_snapshot(s: HistorySnapshot) -> Self {
+        Self {
+            undo: s.undo.into_iter().map(Into::into).collect(),
+            redo: s.redo.into_iter().map(Into::into).collect(),
+            open: None,
+            next_seq: s.next_seq,
+            saved: s.saved,
+        }
+    }
+}
+
 impl Default for History {
     fn default() -> Self {
         Self {

@@ -177,3 +177,18 @@ fn agent_events_carry_their_activity_entry() {
     assert!(entry.at_ms > 0);
     assert_eq!(seen[1], None);
 }
+
+#[test]
+fn handed_over_engine_refuses_later_commands() {
+    let e = engine();
+    let session = e.hand_over();
+    assert!(session.is_object());
+    let err = e
+        .execute(
+            "project_set_name",
+            json!({"name": "Late"}),
+            agent("claude-code"),
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Busy);
+}

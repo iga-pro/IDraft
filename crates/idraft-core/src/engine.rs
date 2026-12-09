@@ -3,11 +3,11 @@
 use std::path::PathBuf;
 
 use schemars::JsonSchema;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{CoreError, ErrorCode};
-use crate::history::{History, Origin};
+use crate::history::{History, HistorySnapshot, Origin};
 use crate::model::{Change, Direction, Document, FORMAT_VERSION, Recorder, Target};
 use crate::registry::Registry;
 
@@ -69,6 +69,14 @@ impl Session {
     pub(crate) fn require_info(&self) -> Result<ProjectInfo, CoreError> {
         self.info().ok_or_else(no_project)
     }
+}
+
+/// [`Session`] as plain data; see [`Engine::export_session`].
+#[derive(Serialize, Deserialize)]
+struct SessionSnapshot {
+    doc: Option<Document>,
+    path: Option<PathBuf>,
+    history: HistorySnapshot,
 }
 
 pub(crate) fn no_project() -> CoreError {
@@ -216,6 +224,41 @@ impl Engine {
             self.aborted = Some(owner);
         }
         Ok(touched)
+    }
+
+    /// The open project with its file path and undo history, as JSON, so
+    /// another IDraft process can take over the work (a background IDraft
+    /// handing it to the window). An open transaction is rolled back first.
+    pub fn export_session(&mut self) -> Value {
+        if self.session.history.open_origin().is_some() {
+            let _ = self.abort_transaction();
+        }
+        serde_json::to_value(SessionSnapshot {
+            doc: self.session.doc.clone(),
+            path: self.session.path.clone(),
+            history: self.session.history.snapshot(),
+        })
+        .expect("a session serializes")
+    }
+
+    /// Takes over a session from [`Engine::export_session`]. Refused while a
+    /// project is open, so it never replaces anyone's work.
+    pub fn import_session(&mut self, snapshot: Value) -> Result<(), CoreError> {
+        if self.session.doc.is_some() {
+            return Err(CoreError::new(ErrorCode::Busy, "a project is already open"));
+        }
+        let s: SessionSnapshot = serde_json::from_value(snapshot).map_err(|e| {
+            CoreError::new(
+                ErrorCode::InvalidParams,
+                format!("not an IDraft session: {e}"),
+            )
+        })?;
+        self.session = Session {
+            doc: s.doc,
+            path: s.path,
+            history: History::from_snapshot(s.history),
+        };
+        Ok(())
     }
 
     pub fn state(&self) -> EngineState {

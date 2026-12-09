@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use idraft_core::engine::Engine;
-use idraft_mcp_server::{McpConfig, ServeError, SharedEngine, app_data_dir, serve};
+use idraft_mcp_server::{McpConfig, ServeError, SharedEngine, app_data_dir, serve_handing_over};
 
 /// How often the idle timer is checked.
 const IDLE_POLL: Duration = Duration::from_millis(500);
@@ -41,7 +41,7 @@ pub fn run(idle_exit: Option<Duration>) -> i32 {
 
 async fn serve_until_stopped(cfg: McpConfig, idle_exit: Option<Duration>) -> i32 {
     let engine = SharedEngine::new(Engine::new());
-    let handle = match serve(engine.clone(), &cfg).await {
+    let handle = match serve_handing_over(engine.clone(), &cfg).await {
         Ok(handle) => handle,
         Err(e @ ServeError::PortInUse(_)) => {
             eprintln!("{e}");
@@ -58,15 +58,17 @@ async fn serve_until_stopped(cfg: McpConfig, idle_exit: Option<Duration>) -> i32
         handle.port
     );
 
+    // Stops when idle (if asked) or once the IDraft window took the project.
     let idle = async {
-        match idle_exit {
-            Some(limit) => loop {
-                tokio::time::sleep(IDLE_POLL).await;
-                if handle.idle_for() >= limit {
-                    break;
-                }
-            },
-            None => std::future::pending().await,
+        loop {
+            tokio::time::sleep(IDLE_POLL).await;
+            if handle.handed_over() {
+                eprintln!("IDraft window took over the project; exiting");
+                break;
+            }
+            if idle_exit.is_some_and(|limit| handle.idle_for() >= limit) {
+                break;
+            }
         }
     };
     tokio::select! {

@@ -12,6 +12,12 @@ fn free_port() -> u16 {
 }
 
 fn runtime(enabled: bool, port: u16) -> (tempfile::TempDir, McpRuntime) {
+    let (dir, rt, _) = runtime_with_engine(enabled, port);
+    (dir, rt)
+}
+
+fn runtime_with_engine(enabled: bool, port: u16) -> (tempfile::TempDir, McpRuntime, SharedEngine) {
+    let engine = SharedEngine::new(Engine::new());
     let dir = tempfile::tempdir().unwrap();
     McpConfig {
         enabled,
@@ -20,8 +26,8 @@ fn runtime(enabled: bool, port: u16) -> (tempfile::TempDir, McpRuntime) {
     }
     .save(dir.path())
     .unwrap();
-    let rt = McpRuntime::load(SharedEngine::new(Engine::new()), dir.path().to_path_buf());
-    (dir, rt)
+    let rt = McpRuntime::load(engine.clone(), dir.path().to_path_buf());
+    (dir, rt, engine)
 }
 
 /// HTTP status of a ping to `/mcp` with `token`, or `None` if nothing listens.
@@ -128,4 +134,101 @@ async fn unreadable_settings_keep_the_server_off_and_say_so() {
         Some("io"),
         "save failed, still reported"
     );
+}
+
+/// Starts `idraft --headless` on the runtime's data dir, lets an agent make
+/// a project there, and returns the running process.
+async fn headless_with_agent_work(dir: &std::path::Path, port: u16) -> std::process::Child {
+    use rmcp::ServiceExt;
+    use rmcp::model::{CallToolRequestParams, ClientCapabilities, ClientConfig, Implementation};
+    use rmcp::transport::StreamableHttpClientTransport;
+    use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
+
+    let child = std::process::Command::new(env!("CARGO_BIN_EXE_idraft"))
+        .arg("--headless")
+        .env("IDRAFT_DATA_DIR", dir)
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap();
+    for _ in 0..200 {
+        if std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    let token = McpConfig::load_or_create(dir).unwrap().token;
+    let transport = StreamableHttpClientTransport::from_config(
+        StreamableHttpClientTransportConfig::with_uri(format!("http://127.0.0.1:{port}/mcp"))
+            .auth_header(token),
+    );
+    let client = ClientConfig::new(
+        ClientCapabilities::default(),
+        Implementation::new("claude-desktop", "1"),
+    )
+    .serve(transport)
+    .await
+    .unwrap();
+    for (tool, name) in [
+        ("project_new", "Board"),
+        ("project_set_name", "Agent board"),
+    ] {
+        let args = serde_json::json!({ "name": name });
+        let r = client
+            .call_tool(
+                CallToolRequestParams::new(tool).with_arguments(args.as_object().unwrap().clone()),
+            )
+            .await
+            .unwrap();
+        assert_ne!(r.is_error, Some(true), "{r:?}");
+    }
+    let _ = client.cancel().await;
+    child
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn window_takes_over_from_background_idraft() {
+    let port = free_port();
+    let (dir, mut rt, engine) = runtime_with_engine(true, port);
+    let mut headless = headless_with_agent_work(dir.path(), port).await;
+
+    rt.start().await;
+    let st = rt.status();
+    assert!(st.running, "the window serves the port: {:?}", st.error);
+    let state = engine.state();
+    assert_eq!(state.project.unwrap().name, "Agent board");
+    assert_eq!(state.undo_label.as_deref(), Some("project_set_name"));
+    assert_eq!(
+        state.undo_origin,
+        Some(idraft_core::history::Origin::Agent {
+            session: "claude-desktop".into()
+        })
+    );
+    let exit = tokio::task::spawn_blocking(move || headless.wait())
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(exit.success(), "background IDraft exits cleanly: {exit}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn window_with_a_project_leaves_background_idraft_alone() {
+    let port = free_port();
+    let (dir, mut rt, engine) = runtime_with_engine(true, port);
+    engine
+        .execute(
+            "project_new",
+            serde_json::json!({"name": "Mine"}),
+            idraft_core::history::Origin::Human,
+        )
+        .unwrap();
+    let mut headless = headless_with_agent_work(dir.path(), port).await;
+
+    rt.start().await;
+    let st = rt.status();
+    assert_eq!(st.error.as_deref(), Some("port_in_use"));
+    assert_eq!(engine.state().project.unwrap().name, "Mine");
+    assert!(headless.try_wait().unwrap().is_none(), "still running");
+    let _ = headless.kill();
+    let _ = headless.wait();
 }

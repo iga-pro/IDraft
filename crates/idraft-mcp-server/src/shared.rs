@@ -1,11 +1,12 @@
 //! One engine per process, shared by the window, MCP and headless mode.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use idraft_core::engine::{CommandInfo, Engine, EngineState, ExecOutput};
 use idraft_core::history::Origin;
-use idraft_core::{CoreError, Target};
+use idraft_core::{CoreError, ErrorCode, Target};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -29,12 +30,21 @@ pub struct EngineEvent {
     pub activity: Option<ActivityEntry>,
 }
 
+fn moved() -> CoreError {
+    CoreError::new(
+        ErrorCode::Busy,
+        "IDraft is moving this project to its window; call again in a moment",
+    )
+}
+
 type Listener = Arc<dyn Fn(&EngineEvent) + Send + Sync>;
 
 struct Inner {
     engine: Mutex<Engine>,
     listeners: Mutex<Vec<Listener>>,
     activity: Activity,
+    /// Set once the project moved to another IDraft ([`SharedEngine::hand_over`]).
+    closed: AtomicBool,
 }
 
 /// Cheap to clone handle to the process's engine.
@@ -50,6 +60,7 @@ impl SharedEngine {
                 engine: Mutex::new(engine),
                 listeners: Mutex::new(Vec::new()),
                 activity: Activity::default(),
+                closed: AtomicBool::new(false),
             }),
         }
     }
@@ -68,6 +79,9 @@ impl SharedEngine {
         let (wall, mono) = (SystemTime::now(), Instant::now());
         let (result, state) = {
             let mut engine = self.engine();
+            if self.inner.closed.load(Ordering::SeqCst) {
+                return Err(moved());
+            }
             let result = engine.execute(id, params.clone(), origin.clone());
             (result, engine.state())
         };
@@ -104,6 +118,35 @@ impl SharedEngine {
 
     pub fn state(&self) -> EngineState {
         self.engine().state()
+    }
+
+    /// Gives the open project, with its undo history, to the IDraft window
+    /// (see [`Engine::export_session`]). Every later command is refused, so
+    /// nothing is changed here that the window would not see.
+    pub fn hand_over(&self) -> Value {
+        let mut engine = self.engine();
+        self.inner.closed.store(true, Ordering::SeqCst);
+        engine.export_session()
+    }
+
+    /// Takes over a project handed over by a background IDraft and tells
+    /// every listener. Refused while a project is open here.
+    pub fn take_over(&self, session: Value) -> Result<(), CoreError> {
+        let state = {
+            let mut engine = self.engine();
+            engine.import_session(session)?;
+            engine.state()
+        };
+        self.emit(&EngineEvent {
+            origin: Origin::Human,
+            command: "take_over".into(),
+            ok: true,
+            error: None,
+            changed: Vec::new(),
+            state,
+            activity: None,
+        });
+        Ok(())
     }
 
     pub fn commands(&self) -> Vec<CommandInfo> {

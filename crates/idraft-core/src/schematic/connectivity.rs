@@ -14,7 +14,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::bus::expand_bus_with;
-use super::geom::{lib_of, on_interior, unit_matches};
+use super::geom::{lib_of, on_interior, unit_count, unit_matches};
 use super::model::LabelKind;
 use super::units::{Nm, Pt};
 use crate::model::{Document, Entity, EntityId, Target};
@@ -123,6 +123,68 @@ pub struct PinRef {
     /// pins only, so `PWR_FLAG` names nothing), or the name of an invisible
     /// power input of a part (KiCad's implicit power nets).
     pub power_net: Option<String>,
+    /// The unit letter KiCad adds to the reference (`A` for unit 1) when
+    /// the part has several units; empty otherwise.
+    pub unit_letter: String,
+    /// Another pin of the same unit shows the same name with another number.
+    pub name_repeats: bool,
+}
+
+/// The pin name KiCad shows: a lone `~` means none.
+fn shown(name: &str) -> &str {
+    if name == "~" { "" } else { name }
+}
+
+/// KiCad's unit letters: 1 → `A`, 26 → `Z`, 27 → `AA`.
+fn unit_letter(mut unit: u32) -> String {
+    let mut out = Vec::new();
+    while unit > 0 {
+        let u = (unit - 1) % 26;
+        out.push(b'A' + u as u8);
+        unit = (unit - u) / 26;
+    }
+    out.reverse();
+    String::from_utf8(out).unwrap_or_default()
+}
+
+/// A net name part as KiCad writes it: `/` would read as a sheet path.
+fn escape_net(s: &str) -> String {
+    s.chars()
+        .filter(|c| *c != '\n' && *c != '\r')
+        .map(|c| {
+            if c == '/' {
+                "{slash}".to_string()
+            } else {
+                c.to_string()
+            }
+        })
+        .collect()
+}
+
+/// KiCad's default name for a net a pin drives (`SCH_PIN::GetDefaultNetName`).
+fn default_net_name(p: &PinRef, unconnected: bool) -> String {
+    let prefix = if unconnected {
+        "unconnected-("
+    } else {
+        "Net-("
+    };
+    let name = shown(&p.name);
+    let number = escape_net(&p.number);
+    if !name.is_empty() && name != p.number {
+        let pad = if unconnected || p.name_repeats {
+            format!("-Pad{number}")
+        } else {
+            String::new()
+        };
+        format!(
+            "{prefix}{}{}-{}{pad})",
+            p.reference,
+            p.unit_letter,
+            escape_net(name)
+        )
+    } else {
+        format!("{prefix}{}-Pad{number})", p.reference)
+    }
 }
 
 /// Things joined on one sheet by geometry alone.
@@ -277,11 +339,20 @@ fn pins_of(doc: &Document, id: &EntityId) -> Vec<PinRef> {
     let reference = s.reference().to_string();
     let value = s.field("Value").unwrap_or_default().to_string();
     let power = lib.symbol.power;
-    lib.symbol
+    let unit_letter = if unit_count(&lib.symbol) > 1 {
+        unit_letter(s.unit)
+    } else {
+        String::new()
+    };
+    let lib_pins: Vec<_> = lib
+        .symbol
         .units
         .iter()
         .filter(|u| unit_matches(u.unit, u.body_style, s.unit, s.body_style))
         .flat_map(|u| &u.pins)
+        .collect();
+    lib_pins
+        .iter()
         .map(|p| PinRef {
             symbol: id.clone(),
             reference: reference.clone(),
@@ -297,6 +368,11 @@ fn pins_of(doc: &Document, id: &EntityId) -> Vec<PinRef> {
             } else {
                 None
             },
+            unit_letter: unit_letter.clone(),
+            name_repeats: p.electrical != "no_connect"
+                && lib_pins
+                    .iter()
+                    .any(|q| shown(&q.name) == shown(&p.name) && q.number != p.number),
         })
         .collect()
 }
@@ -816,11 +892,8 @@ fn name_group(
             }
         }
     }
-    cands.sort_by(|a, b| {
-        (a.0, a.1)
-            .cmp(&(b.0, b.1))
-            .then_with(|| natural_cmp(&a.2, &b.2))
-    });
+    // Like KiCad, equal candidates compare as plain strings (`R10` < `R2`).
+    cands.sort();
     let mut names: Vec<String> = Vec::new();
     for (_, _, n) in cands {
         if !names.contains(&n) {
@@ -831,21 +904,18 @@ fn name_group(
         let name = names.remove(0);
         return (name, names);
     }
-    let parts: Vec<&&PinRef> = pins
+    // KiCad: a no-connect flag or a lone pin makes the name `unconnected-`;
+    // names without `-Pad` win, then the smallest as a plain string.
+    let flagged = subs.iter().any(|(_, sub)| !sub.no_connects.is_empty()) || pins.len() == 1;
+    let best = pins
         .iter()
-        .filter(|p| !p.reference.starts_with('#'))
-        .collect();
-    let Some(first) = parts.iter().min_by(|a, b| {
-        natural_cmp(&a.reference, &b.reference).then_with(|| natural_cmp(&a.number, &b.number))
-    }) else {
-        return (String::new(), vec![]);
-    };
-    let pad = format!("{}-Pad{}", first.reference, first.number);
-    if pins.len() == 1 {
-        (format!("unconnected-({pad})"), vec![])
-    } else {
-        (format!("Net-({pad})"), vec![])
-    }
+        .map(|p| default_net_name(p, flagged || p.electrical == "no_connect"))
+        .min_by(|a, b| {
+            a.contains("-Pad")
+                .cmp(&b.contains("-Pad"))
+                .then_with(|| a.cmp(b))
+        });
+    (best.unwrap_or_default(), vec![])
 }
 
 fn parts(doc: &Document) -> Vec<Part> {

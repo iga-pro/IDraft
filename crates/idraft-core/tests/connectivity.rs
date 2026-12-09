@@ -208,7 +208,8 @@ fn unnamed_net_name_like_kicad() {
         p(63.5, 46.99),
     ]);
     let nets = solve(&b);
-    assert_eq!(net_with(&nets, "R10.1").name, "Net-(R2-Pad1)");
+    // KiCad compares the names as plain strings: `R10` before `R2`.
+    assert_eq!(net_with(&nets, "R10.1").name, "Net-(R10-Pad1)");
     assert_eq!(net_with(&nets, "R10.2").name, "unconnected-(R10-Pad2)");
 }
 
@@ -387,4 +388,63 @@ fn connectivity_budget_3000_wires() {
     eprintln!("connectivity: full {full:?}, one edit {one:?}");
     assert!(full.as_millis() <= 20, "full solve took {full:?}");
     assert!(one.as_millis() <= 20, "update took {one:?}");
+}
+
+/// Renames every pin of a symbol in the document's library copy.
+fn rename_pins(b: &mut B, lib_id: &str, name: &str) {
+    for e in b.doc.entities.values_mut() {
+        if let Entity::LibSymbol(l) = e
+            && l.lib_id == lib_id
+        {
+            for u in &mut l.symbol.units {
+                for pin in &mut u.pins {
+                    pin.name = name.into();
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn unnamed_net_prefers_a_pin_name() {
+    let mut b = B::new();
+    let root = b.root.clone();
+    // IN at (94.92, 50), OUT at (105.08, 50).
+    b.sym(&root, "Erc:Drv", "D1", "Drv", p(100.0, 50.0));
+    b.r("A1", p(80.0, 60.0));
+    b.wire(&[p(80.0, 56.19), p(80.0, 50.0), p(94.92, 50.0)]);
+    let nets = solve(&b);
+    // `Net-(A1-Pad1)` sorts first, but names without `-Pad` win.
+    assert_eq!(net_with(&nets, "D1.1").name, "Net-(D1-IN)");
+    assert_eq!(net_with(&nets, "D1.2").name, "unconnected-(D1-OUT-Pad2)");
+    assert_eq!(net_with(&nets, "A1.2").name, "unconnected-(A1-Pad2)");
+}
+
+#[test]
+fn unnamed_net_names_the_unit_of_a_multi_unit_part() {
+    let mut b = B::new();
+    let root = b.root.clone();
+    // Unit A: `+` (pin 3) at (92.38, 97.46), unnamed output (pin 1) at (107.62, 100).
+    b.sym(&root, "Basic:Op", "U1", "Op", p(100.0, 100.0));
+    b.r("R1", p(80.0, 110.0));
+    b.wire(&[p(80.0, 106.19), p(80.0, 97.46), p(92.38, 97.46)]);
+    let nets = solve(&b);
+    assert_eq!(net_with(&nets, "U1.3").name, "Net-(U1A-+)");
+    assert_eq!(net_with(&nets, "U1.1").name, "unconnected-(U1-Pad1)");
+}
+
+#[test]
+fn unnamed_net_adds_the_pad_to_a_repeated_pin_name() {
+    let mut b = B::new();
+    let root = b.root.clone();
+    b.sym(&root, "Erc:Drv", "D1", "Drv", p(100.0, 50.0));
+    rename_pins(&mut b, "Erc:Drv", "A/B");
+    b.r("R1", p(80.0, 60.0));
+    b.wire(&[p(80.0, 56.19), p(80.0, 50.0), p(94.92, 50.0)]);
+    let nets = solve(&b);
+    assert_eq!(net_with(&nets, "D1.1").name, "Net-(D1-A{slash}B-Pad1)");
+    assert_eq!(
+        net_with(&nets, "D1.2").name,
+        "unconnected-(D1-A{slash}B-Pad2)"
+    );
 }

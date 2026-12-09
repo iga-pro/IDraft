@@ -127,6 +127,21 @@ pub fn attached_wire_ends(doc: &Document, ids: &[EntityId]) -> Vec<WireEnd> {
     out
 }
 
+/// True when `p` lies on segment `a`–`b` strictly between its ends.
+pub fn on_interior(p: Pt, a: Pt, b: Pt) -> bool {
+    if p == a || p == b || a == b {
+        return false;
+    }
+    let (ab, ap) = (b - a, p - a);
+    let cross = i128::from(ab.x) * i128::from(ap.y) - i128::from(ab.y) * i128::from(ap.x);
+    if cross != 0 {
+        return false;
+    }
+    let dot = i128::from(ab.x) * i128::from(ap.x) + i128::from(ab.y) * i128::from(ap.y);
+    let len2 = i128::from(ab.x) * i128::from(ab.x) + i128::from(ab.y) * i128::from(ab.y);
+    dot > 0 && dot < len2
+}
+
 /// `p` turned by `rot` about `c`.
 pub fn rotate_about(p: Pt, c: Pt, rot: Rot) -> Pt {
     c + rot.turn(p - c)

@@ -147,6 +147,34 @@
     "sch_add_wire": {
       "title": "Draw wire",
       "description": "Draw a wire through points."
+    },
+    "sch_add_bus": {
+      "title": "Draw bus",
+      "description": "Draw a bus through points."
+    },
+    "sch_add_bus_entry": {
+      "title": "Bus entry",
+      "description": "Add a 45° entry from a bus to a wire."
+    },
+    "sch_add_junction": {
+      "title": "Junction",
+      "description": "Add a junction dot where wires meet."
+    },
+    "sch_add_no_connect": {
+      "title": "No connect",
+      "description": "Mark a pin as intentionally unconnected."
+    },
+    "sch_add_net_label": {
+      "title": "Net label",
+      "description": "Name a net with a local, global or hierarchical label."
+    },
+    "sch_set_label": {
+      "title": "Edit label",
+      "description": "Rename a net label or change its shape."
+    },
+    "sch_add_text": {
+      "title": "Text",
+      "description": "Add a note to the sheet."
     }
   },
   "actions": {

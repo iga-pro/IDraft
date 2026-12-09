@@ -154,12 +154,38 @@ async fn every_tool_callable() {
         (sch("sch_mirror"), json!({"ids": [id], "axis": "y"})),
         (sch("sch_list_sheets"), json!({})),
         (sch("sch_update_symbols"), json!({"apply": false})),
+        (
+            sch("sch_add_bus"),
+            json!({"points": [[0, 20.32], [20.32, 20.32]]}),
+        ),
+        (
+            sch("sch_add_bus_entry"),
+            json!({"at": [5.08, 20.32], "direction": "down_right"}),
+        ),
+        (sch("sch_add_junction"), json!({"at": [50.8, 40.64]})),
+        (sch("sch_add_no_connect"), json!({"at": [30.48, 30.48]})),
+        (
+            sch("sch_add_text"),
+            json!({"text": "Note", "at": [60.96, 10.16]}),
+        ),
     ];
     for (name, args) in steps {
         call_ok(&client, name, args).await;
     }
     let s = call_ok(&client, sch("sch_add_sheet"), json!({"name": "Power"})).await;
     let sheet = s["result"]["sheet_id"].clone();
+    let l = call_ok(
+        &client,
+        sch("sch_add_net_label"),
+        json!({"kind": "hierarchical", "text": "VIN", "sheet": sheet, "at": [25.4, 25.4]}),
+    )
+    .await;
+    call_ok(
+        &client,
+        sch("sch_set_label"),
+        json!({"id": l["result"]["id"], "text": "VBUS"}),
+    )
+    .await;
     for (name, args) in [
         (
             sch("sch_rename_sheet"),

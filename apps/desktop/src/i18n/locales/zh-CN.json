@@ -147,6 +147,34 @@
     "sch_add_wire": {
       "title": "绘制导线",
       "description": "通过各点绘制导线。"
+    },
+    "sch_add_bus": {
+      "title": "绘制总线",
+      "description": "通过各点绘制总线。"
+    },
+    "sch_add_bus_entry": {
+      "title": "总线入口",
+      "description": "添加从总线到导线的 45° 入口。"
+    },
+    "sch_add_junction": {
+      "title": "连接点",
+      "description": "在导线相交处添加连接点。"
+    },
+    "sch_add_no_connect": {
+      "title": "不连接",
+      "description": "将引脚标记为有意不连接。"
+    },
+    "sch_add_net_label": {
+      "title": "网络标签",
+      "description": "用本地、全局或层次标签命名网络。"
+    },
+    "sch_set_label": {
+      "title": "编辑标签",
+      "description": "重命名网络标签或更改其形状。"
+    },
+    "sch_add_text": {
+      "title": "文本",
+      "description": "在图纸上添加注释。"
     }
   },
   "actions": {

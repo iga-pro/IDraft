@@ -6,6 +6,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::sch::{Done, delete_sheet_tree, drop_unused_lib_symbols, invalid, not_found, settings};
+use super::sch_wire::{hier_label_sheets, sync_sheet_pins};
 use crate::engine::Ctx;
 use crate::error::CoreError;
 use crate::model::{Document, Entity, EntityId, Recorder};
@@ -347,6 +348,7 @@ pub struct DeleteParams {
 fn sch_delete(ctx: &mut Ctx, p: DeleteParams) -> Result<Done, CoreError> {
     ctx.edit(|rec| {
         let ids = sheet_objects(rec.doc(), &p.ids)?;
+        let hier = hier_label_sheets(rec.doc(), &ids);
         for id in &ids {
             match rec.doc().entities.get(id) {
                 None => continue, // went with a deleted sheet
@@ -360,6 +362,11 @@ fn sch_delete(ctx: &mut Ctx, p: DeleteParams) -> Result<Done, CoreError> {
                 Some(_) => {
                     rec.remove(id)?;
                 }
+            }
+        }
+        for sheet in hier {
+            if rec.doc().entities.contains_key(&sheet) {
+                sync_sheet_pins(rec, &sheet)?;
             }
         }
         drop_unused_lib_symbols(rec)?;

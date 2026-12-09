@@ -9,6 +9,9 @@ const base: EngineState = {
   undo_label: null,
   redo_label: null,
   transaction_open: false,
+  transaction_owner: null,
+  undo_origin: null,
+  redo_origin: null,
 };
 const project = (dirty: boolean) => ({
   ...base,

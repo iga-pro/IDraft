@@ -1,0 +1,27 @@
+[package]
+name = "idraft-mcp"
+description = "stdio bridge to IDraft's MCP server; starts headless IDraft on demand"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "idraft-mcp"
+path = "src/main.rs"
+
+[dependencies]
+idraft-mcp-server = { path = "../idraft-mcp-server" }
+rmcp = { version = "3.12", default-features = false, features = ["server", "client", "base64", "transport-io", "transport-streamable-http-client-reqwest", "reqwest"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "net", "sync", "io-std"] }
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+rmcp = { version = "3.12", default-features = false, features = ["client", "transport-child-process"] }
+tokio = { version = "1", features = ["process"] }
+tempfile.workspace = true

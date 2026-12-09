@@ -6,6 +6,11 @@ import { Toaster } from '../components/Toast';
 import { TopBar } from '../components/TopBar';
 import { ProjectView } from '../features/project/ProjectView';
 import { AboutDialog } from '../features/about/AboutDialog';
+import { ConnectDialog } from '../features/connect/ConnectDialog';
+import { AgentIndicator } from '../features/agent/AgentIndicator';
+import { AgentPanel } from '../features/agent/AgentPanel';
+import { BusyBanner } from '../features/agent/BusyBanner';
+import { RevertDialog, type RevertOutcome } from '../features/agent/RevertDialog';
 import { DonateDialog } from '../features/donate/DonateDialog';
 import { IntegrityBadge } from '../features/integrity/IntegrityBadge';
 import { IntegrityWarning } from '../features/integrity/IntegrityWarning';
@@ -18,10 +23,12 @@ import { SettingsDialog } from '../features/settings/SettingsDialog';
 import { StartScreen } from '../features/start/StartScreen';
 import { setI18nLanguage } from '../i18n';
 import {
+  abortTransaction,
   appInfo,
   integrityStatus,
   isTampered,
   onCloseRequested,
+  onAgentActivity,
   onIntegrityChecked,
   onStateChanged,
   updateCheck,
@@ -29,10 +36,14 @@ import {
   type UpdateInfo,
   type Verdict,
 } from '../lib/ipc';
+import { agentStore } from '../stores/agent';
 import { projectStore, useProject } from '../stores/project';
+import { pushToast } from '../stores/toasts';
 import { useSettings } from '../stores/settings';
 import { watchTheme } from '../theme/theme';
 import { matchShortcut } from './shortcuts';
+
+const AGENT_POLL_MS = 10_000;
 
 export function App() {
   const { t } = useTranslation();
@@ -47,6 +58,10 @@ export function App() {
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [warningClosed, setWarningClosed] = useState(false);
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [agentPanelOpen, setAgentPanelOpen] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
+  const [reverting, setReverting] = useState(false);
+  const transactionOwner = useProject((s) => s.state?.transaction_owner ?? null);
   const firstRunAcknowledged = useSettings((s) => s.firstRunAcknowledged);
   const acknowledgeFirstRun = useSettings((s) => s.acknowledgeFirstRun);
 
@@ -64,13 +79,27 @@ export function App() {
     updateCheck()
       .then(setUpdate)
       .catch((e) => console.warn('update check failed', e));
+    const agents = agentStore();
+    void agents.getState().refresh();
+    // Presence ("connected") fades after 2 minutes of silence; poll to notice.
+    const poll = setInterval(() => void agents.getState().refresh(), AGENT_POLL_MS);
     const unlisteners = [
       onStateChanged((e) => store.getState().setState(e.state)),
+      onAgentActivity((e) => agents.getState().push(e)),
       onCloseRequested(() => projectActions.closeWindow()),
       onIntegrityChecked(setVerdict),
     ];
-    return () => unlisteners.forEach((u) => u.then((f) => f()));
+    return () => {
+      clearInterval(poll);
+      unlisteners.forEach((u) => u.then((f) => f()));
+    };
   }, []);
+
+  const onReverted = (outcome: RevertOutcome) => {
+    setReverting(false);
+    if (outcome === 'reverted') pushToast({ kind: 'info', key: 'agent.reverted' });
+    if (outcome === 'nothing') pushToast({ kind: 'info', key: 'agent.nothing' });
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -115,14 +144,31 @@ export function App() {
       <TopBar
         onPalette={() => setPaletteOpen(true)}
         onSettings={() => setSettingsOpen(true)}
+        onConnect={() => setConnectOpen(true)}
         menu={<HelpMenu onSelect={setHelp} />}
       />
       {hasProject ? <ProjectView /> : <StartScreen />}
       <StatusBar version={info?.version ?? null}>
+        <AgentIndicator
+          onOpenPanel={() => setAgentPanelOpen((o) => !o)}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
         <IntegrityBadge verdict={verdict} />
       </StatusBar>
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        uiActions={[
+          {
+            id: 'ui.connect_ai',
+            title: t('connect.title'),
+            description: t('connect.paletteDescription'),
+            run: () => setConnectOpen(true),
+          },
+        ]}
+      />
+      <ConnectDialog open={connectOpen} onClose={() => setConnectOpen(false)} />
       <AboutDialog
         open={help === 'about'}
         info={info}
@@ -138,6 +184,17 @@ export function App() {
         }}
       />
       <UnsavedDialog />
+      <AgentPanel
+        open={agentPanelOpen}
+        onClose={() => setAgentPanelOpen(false)}
+        onRevert={() => setReverting(true)}
+      />
+      <RevertDialog
+        open={reverting}
+        run={(id, params) => projectStore().getState().run(id, params)}
+        onDone={onReverted}
+      />
+      <BusyBanner owner={transactionOwner} abort={abortTransaction} />
       {update && !isTampered(verdict) && (
         <UpdateBanner info={update} onDismiss={() => setUpdate(null)} />
       )}

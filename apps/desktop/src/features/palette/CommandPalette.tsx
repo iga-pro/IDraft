@@ -13,8 +13,18 @@ import { searchCommands, type PaletteItem } from './search';
 const REPLACES_PROJECT = new Set(['project_new', 'project_open']);
 
 interface Entry extends PaletteItem {
-  info: CommandInfo;
+  /** Null for interface actions, which are not registry commands. */
+  info: CommandInfo | null;
   fields: Field[] | null;
+  run?: () => void;
+}
+
+/** An action of the window itself (opens a dialog), listed with the commands. */
+export interface UiAction {
+  id: string;
+  title: string;
+  description: string;
+  run(): void;
 }
 
 type View =
@@ -22,12 +32,20 @@ type View =
   | { kind: 'form'; entry: Entry }
   | { kind: 'result'; entry: Entry; result: unknown };
 
-export function CommandPalette({ open, onClose }: { open: boolean; onClose(): void }) {
+export function CommandPalette({
+  open,
+  onClose,
+  uiActions = [],
+}: {
+  open: boolean;
+  onClose(): void;
+  uiActions?: UiAction[];
+}) {
   // Mounting fresh on every open resets the query, selection and view.
-  return open ? <PaletteBody onClose={onClose} /> : null;
+  return open ? <PaletteBody onClose={onClose} uiActions={uiActions} /> : null;
 }
 
-function PaletteBody({ onClose }: { onClose(): void }) {
+function PaletteBody({ onClose, uiActions }: { onClose(): void; uiActions: UiAction[] }) {
   const { t, i18n } = useTranslation();
   const [commands, setCommands] = useState<CommandInfo[]>([]);
   const [query, setQuery] = useState('');
@@ -39,21 +57,28 @@ function PaletteBody({ onClose }: { onClose(): void }) {
   }, []);
 
   const entries: Entry[] = useMemo(
-    () =>
-      commands.map((info) => ({
+    () => [
+      ...uiActions.map((a) => ({ ...a, info: null, fields: [] })),
+      ...commands.map((info) => ({
         id: info.id,
         title: t(`commands.${info.id}.title`, { defaultValue: info.id }),
         description: t(`commands.${info.id}.description`, { defaultValue: info.description }),
         info,
         fields: fieldsFromSchema(info.params_schema),
       })),
+    ],
     // Titles depend on the language.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [commands, i18n.language],
+    [commands, uiActions, i18n.language],
   );
   const results = searchCommands(entries, query) as Entry[];
 
   const execute = async (entry: Entry, params: Record<string, unknown>) => {
+    if (!entry.info) {
+      onClose();
+      entry.run?.();
+      return;
+    }
     if (REPLACES_PROJECT.has(entry.id) && !(await projectActions.confirmDiscard())) return;
     const r = await projectStore().getState().run(entry.id, params);
     if (!r.ok) return;
@@ -143,7 +168,9 @@ function PaletteBody({ onClose }: { onClose(): void }) {
                         {t('palette.mcpOnly')}
                       </span>
                     ) : (
-                      <code className="font-mono text-[11px] text-ink-faint">{entry.id}</code>
+                      entry.info && (
+                        <code className="font-mono text-[11px] text-ink-faint">{entry.id}</code>
+                      )
                     )}
                     {i === active && entry.fields !== null && (
                       <CornerDownLeft size={13} className="text-ink-faint" />

@@ -28,9 +28,19 @@ tauri-plugin-opener = "2.7"
 tauri-plugin-clipboard-manager = "2.5"
 tauri-plugin-store = "2.5"
 serde.workspace = true
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["preserve_order"] }
+thiserror.workspace = true
+dirs = "6"
 tempfile.workspace = true
 tauri-plugin-updater = "2"
+tauri-plugin-single-instance = "2"
+idraft-mcp-server = { path = "../../../crates/idraft-mcp-server" }
+idraft-mcp = { path = "../../../crates/idraft-mcp" }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time", "net", "io-util"] }
+
+[dev-dependencies]
+rmcp = { version = "3.12", default-features = false, features = ["client", "transport-streamable-http-client-reqwest", "reqwest", "transport-child-process"] }
+tokio = { version = "1", features = ["process"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_System_Console"] }

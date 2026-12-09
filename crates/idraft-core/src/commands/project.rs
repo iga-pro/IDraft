@@ -6,6 +6,7 @@ use serde::Deserialize;
 use super::NoParams;
 use crate::engine::{Ctx, ProjectInfo, no_project};
 use crate::error::{CoreError, ErrorCode};
+use crate::history::Origin;
 use crate::io;
 use crate::model::Document;
 use crate::registry::{CommandKind, Registry, TypedCommand};
@@ -52,8 +53,22 @@ fn refuse_if_transaction_open(ctx: &Ctx) -> Result<(), CoreError> {
     Ok(())
 }
 
+/// An agent cannot answer "save changes?", so it may not throw away the
+/// person's unsaved work.
+fn refuse_agent_discarding_work(ctx: &Ctx) -> Result<(), CoreError> {
+    let dirty = ctx.session.doc.is_some() && ctx.session.history.is_dirty();
+    if dirty && matches!(ctx.origin(), Origin::Agent { .. }) {
+        return Err(CoreError::new(
+            ErrorCode::UnsavedChanges,
+            "the open project has unsaved changes; save it first with project_save, or ask the person",
+        ));
+    }
+    Ok(())
+}
+
 fn project_new(ctx: &mut Ctx, p: NewParams) -> Result<ProjectInfo, CoreError> {
     refuse_if_transaction_open(ctx)?;
+    refuse_agent_discarding_work(ctx)?;
     let name = validate_name(p.name.as_deref().unwrap_or("Untitled"))?;
     ctx.session.doc = Some(Document::new(&name));
     ctx.session.path = None;
@@ -63,6 +78,7 @@ fn project_new(ctx: &mut Ctx, p: NewParams) -> Result<ProjectInfo, CoreError> {
 
 fn project_open(ctx: &mut Ctx, p: OpenParams) -> Result<ProjectInfo, CoreError> {
     refuse_if_transaction_open(ctx)?;
+    refuse_agent_discarding_work(ctx)?;
     let path = PathBuf::from(p.path);
     let doc = io::load(&path)?;
     ctx.session.doc = Some(doc);

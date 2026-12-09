@@ -4,6 +4,8 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{CoreError, ErrorCode};
+use serde_json::Value;
+
 use crate::model::{Change, Direction, Document, Target};
 
 /// Who initiated an action. Shown in the history and used to undo an
@@ -24,6 +26,25 @@ pub struct Transaction {
     pub changes: Vec<Change>,
     #[serde(skip)]
     seq: u64,
+}
+
+/// What "revert everything agents did" would touch.
+#[derive(Debug, Clone, PartialEq, Serialize, JsonSchema)]
+pub struct RevertPlan {
+    /// Agent steps in the undo history.
+    pub steps: usize,
+    /// Everything those steps changed.
+    pub targets: Vec<Target>,
+    /// Targets the person (or a plugin) changed again after the agent.
+    pub conflicts: Vec<Target>,
+}
+
+/// Agent edits found in the undo history.
+pub(crate) struct AgentEdits {
+    pub steps: usize,
+    /// Each agent-changed target with its value before the first agent change.
+    pub first: Vec<(Target, Option<Value>)>,
+    pub conflicts: Vec<Target>,
 }
 
 /// Undo/redo stacks plus at most one open transaction.
@@ -149,8 +170,55 @@ impl History {
         self.redo.last().map(|t| t.label.as_str())
     }
 
+    /// Who opened the current transaction, if one is open.
+    pub fn open_origin(&self) -> Option<&Origin> {
+        self.open.as_ref().map(|t| &t.origin)
+    }
+
+    pub fn undo_origin(&self) -> Option<&Origin> {
+        self.undo.last().map(|t| &t.origin)
+    }
+
+    pub fn redo_origin(&self) -> Option<&Origin> {
+        self.redo.last().map(|t| &t.origin)
+    }
+
     pub fn transaction_open(&self) -> bool {
         self.open.is_some()
+    }
+
+    /// Agent-changed targets with their value before the first agent change,
+    /// plus the targets changed again later by someone else.
+    pub(crate) fn pre_agent_values(&self) -> AgentEdits {
+        let mut steps = 0;
+        let mut first: Vec<(Target, Option<Value>)> = Vec::new();
+        let mut conflicts: Vec<Target> = Vec::new();
+        for t in &self.undo {
+            let by_agent = matches!(t.origin, Origin::Agent { .. });
+            steps += usize::from(by_agent);
+            for c in &t.changes {
+                let seen = first.iter().any(|(target, _)| *target == c.target);
+                if by_agent && !seen {
+                    first.push((c.target.clone(), c.before.clone()));
+                } else if !by_agent && seen && !conflicts.contains(&c.target) {
+                    conflicts.push(c.target.clone());
+                }
+            }
+        }
+        AgentEdits {
+            steps,
+            first,
+            conflicts,
+        }
+    }
+
+    pub fn agent_revert_plan(&self) -> RevertPlan {
+        let edits = self.pre_agent_values();
+        RevertPlan {
+            steps: edits.steps,
+            targets: edits.first.into_iter().map(|(t, _)| t).collect(),
+            conflicts: edits.conflicts,
+        }
     }
 
     /// True when the document differs from the last saved (or initial) state.
@@ -169,6 +237,68 @@ impl History {
             next_seq: self.next_seq,
             ..Self::default()
         };
+    }
+}
+
+/// The undo/redo history as plain data, for moving a project to another
+/// IDraft process. It never holds an open transaction.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HistorySnapshot {
+    undo: Vec<StepSnapshot>,
+    redo: Vec<StepSnapshot>,
+    next_seq: u64,
+    saved: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct StepSnapshot {
+    label: String,
+    origin: Origin,
+    changes: Vec<Change>,
+    seq: u64,
+}
+
+impl From<&Transaction> for StepSnapshot {
+    fn from(t: &Transaction) -> Self {
+        Self {
+            label: t.label.clone(),
+            origin: t.origin.clone(),
+            changes: t.changes.clone(),
+            seq: t.seq,
+        }
+    }
+}
+
+impl From<StepSnapshot> for Transaction {
+    fn from(s: StepSnapshot) -> Self {
+        Self {
+            label: s.label,
+            origin: s.origin,
+            changes: s.changes,
+            seq: s.seq,
+        }
+    }
+}
+
+impl History {
+    /// The closed steps. Roll back an open transaction before calling this.
+    pub fn snapshot(&self) -> HistorySnapshot {
+        HistorySnapshot {
+            undo: self.undo.iter().map(Into::into).collect(),
+            redo: self.redo.iter().map(Into::into).collect(),
+            next_seq: self.next_seq,
+            saved: self.saved,
+        }
+    }
+
+    pub fn from_snapshot(s: HistorySnapshot) -> Self {
+        Self {
+            undo: s.undo.into_iter().map(Into::into).collect(),
+            redo: s.redo.into_iter().map(Into::into).collect(),
+            open: None,
+            next_seq: s.next_seq,
+            saved: s.saved,
+        }
     }
 }
 

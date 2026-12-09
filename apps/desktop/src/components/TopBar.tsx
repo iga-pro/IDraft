@@ -1,4 +1,4 @@
-import { Command, Redo2, Save, Settings, Undo2 } from 'lucide-react';
+import { Bot, Command, Redo2, Save, Settings, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { projectActions, stepLabel } from '../features/project/useProjectActions';
@@ -57,10 +57,12 @@ function ProjectName() {
 export function TopBar({
   onPalette,
   onSettings,
+  onConnect,
   menu,
 }: {
   onPalette(): void;
   onSettings(): void;
+  onConnect(): void;
   menu?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -82,7 +84,7 @@ export function TopBar({
               data-testid="undo"
               label={
                 state?.undo_label
-                  ? t('actions.undoWhat', { what: stepLabel(state.undo_label) })
+                  ? t('actions.undoWhat', { what: stepLabel(state.undo_label, state.undo_origin) })
                   : t('actions.undo')
               }
               icon={<Undo2 size={17} />}
@@ -93,7 +95,7 @@ export function TopBar({
               data-testid="redo"
               label={
                 state?.redo_label
-                  ? t('actions.redoWhat', { what: stepLabel(state.redo_label) })
+                  ? t('actions.redoWhat', { what: stepLabel(state.redo_label, state.redo_origin) })
                   : t('actions.redo')
               }
               icon={<Redo2 size={17} />}
@@ -120,6 +122,12 @@ export function TopBar({
         <span className="flex-1 text-left">{t('actions.palette')}</span>
         <kbd className="font-mono text-[11px]">Ctrl K</kbd>
       </button>
+      <IconButton
+        data-testid="connect-open"
+        label={t('connect.open')}
+        icon={<Bot size={17} />}
+        onClick={onConnect}
+      />
       {menu}
       <IconButton
         data-testid="settings-open"

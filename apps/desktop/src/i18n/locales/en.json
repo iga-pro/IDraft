@@ -43,6 +43,14 @@
     "rollback_transaction": {
       "title": "Cancel grouped step",
       "description": "Discard every change since the grouped step started."
+    },
+    "agent_changes_summary": {
+      "title": "What agents changed",
+      "description": "Show what AI agents changed and what you edited after them."
+    },
+    "agent_changes_revert": {
+      "title": "Revert agents' changes",
+      "description": "Set everything AI agents changed back, as one step you can undo."
     }
   },
   "actions": {
@@ -94,7 +102,26 @@
     "themeSystem": "As in system",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "language": "Language"
+    "language": "Language",
+    "agents": {
+      "title": "AI agents",
+      "enabled": "Let AI agents use IDraft (MCP)",
+      "enabledHint": "Only programs on this computer that have the token can connect.",
+      "statusOff": "Turned off. Agents cannot connect.",
+      "statusRunning": "Waiting for agents at 127.0.0.1:{{port}}",
+      "statusPortInUse": "Port {{port}} is used by another program. Choose another port.",
+      "statusError": "The MCP server could not start.",
+      "port": "Port",
+      "apply": "Apply",
+      "portRange": "From {{min}} to {{max}}",
+      "token": "Token",
+      "showToken": "Show token",
+      "hideToken": "Hide token",
+      "copyToken": "Copy token",
+      "newToken": "Make a new token",
+      "newTokenWarning": "Agents using the current token will be disconnected. Claude Desktop and Codex reconnect by themselves; for the others, copy the settings again from “Connect AI”.",
+      "newTokenYes": "Make a new token"
+    }
   },
   "languages": {
     "en": "English",
@@ -117,6 +144,9 @@
     "invalid_file": "This is not a valid IDraft project file.",
     "format_too_new": "This project was made by a newer IDraft. Update the app to open it.",
     "not_found": "The file was not found.",
+    "busy": "Someone else is in the middle of a step. Try again in a moment.",
+    "transaction_aborted": "The step was interrupted and rolled back. Start it again.",
+    "unsaved_changes": "The project has unsaved changes. Save it first.",
     "unexpected": "Something went wrong."
   },
   "palette": {
@@ -136,7 +166,8 @@
   "params": {
     "name": "Name",
     "path": "File",
-    "label": "Step name"
+    "label": "Step name",
+    "include_conflicts": "Also revert what I edited after the agent"
   },
   "help": {
     "menu": "Help",
@@ -204,5 +235,59 @@
       "install_failed": "The update could not be installed.",
       "no_update": "There is no update to install."
     }
+  },
+  "history": {
+    "agentStep": "Agent ({{client}}): {{step}}"
+  },
+  "agent": {
+    "indicator": {
+      "off": "AI agents are off",
+      "port_in_use": "MCP: port {{port}} is in use",
+      "error": "MCP could not start",
+      "idle": "No agent connected",
+      "connected": "Connected: {{client}}",
+      "working": "{{client}} is working…"
+    },
+    "panelTitle": "Agent activity",
+    "clients": "Agents",
+    "noClients": "No agent has connected since IDraft started.",
+    "noCalls": "Agent calls will appear here.",
+    "done": "Done",
+    "failed": "Failed",
+    "revertAll": "Undo everything agents did",
+    "busy": "{{client}} is in the middle of a step…",
+    "abort": "Abort",
+    "conflictsTitle": "You changed some of this after the agent",
+    "conflictsBody": "These stay as you left them. The rest of the agents’ changes can be undone.",
+    "revertRest": "Revert the rest",
+    "doNothing": "Do nothing",
+    "targets": {
+      "meta": "Project name and settings",
+      "entity": "Object {{id}}"
+    },
+    "reverted": "Agents’ changes undone. Press Ctrl+Z to bring them back.",
+    "nothing": "Agents have not changed anything yet."
+  },
+  "connect": {
+    "open": "Connect AI",
+    "title": "Connect an AI agent",
+    "intro": "Pick the AI client you use. It will see every IDraft command as a tool, and each change it makes appears here as a step you can undo.",
+    "runInTerminal": "Run this in a terminal:",
+    "addToFile": "Add this to",
+    "copy": "Copy",
+    "copied": "Copied",
+    "install": "Add automatically",
+    "confirm": "IDraft will add itself to {{file}}. Other servers in the file stay as they are, and the current file is kept as a .bak copy next to it.",
+    "installYes": "Add",
+    "added": "Added. Restart {{name}} to connect.",
+    "updated": "IDraft’s settings were updated. Restart {{name}} to connect.",
+    "next": "Then restart {{name}} and ask it: “Which IDraft tools can you use?”",
+    "tokenNote": "These settings contain your access token: do not share them. If you make a new token in Settings, copy them again.",
+    "errors": {
+      "invalid_file": "The file is not valid JSON, so IDraft left it untouched. Fix it or add the settings by hand.",
+      "io": "IDraft could not write the file.",
+      "unsupported": "Copy these settings into {{name}} by hand."
+    },
+    "paletteDescription": "Settings for Claude Code, Claude Desktop, Cursor, Gemini CLI and Codex CLI."
   }
 }

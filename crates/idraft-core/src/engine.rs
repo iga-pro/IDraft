@@ -3,11 +3,11 @@
 use std::path::PathBuf;
 
 use schemars::JsonSchema;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{CoreError, ErrorCode};
-use crate::history::{History, Origin};
+use crate::history::{History, HistorySnapshot, Origin};
 use crate::model::{Change, Direction, Document, FORMAT_VERSION, Recorder, Target};
 use crate::registry::Registry;
 
@@ -40,6 +40,11 @@ pub struct EngineState {
     pub undo_label: Option<String>,
     pub redo_label: Option<String>,
     pub transaction_open: bool,
+    /// Who owns the open transaction; everyone else gets `busy`.
+    pub transaction_owner: Option<Origin>,
+    /// Who made the step that undo / redo would apply to.
+    pub undo_origin: Option<Origin>,
+    pub redo_origin: Option<Origin>,
 }
 
 /// Mutable state shared with commands.
@@ -64,6 +69,14 @@ impl Session {
     pub(crate) fn require_info(&self) -> Result<ProjectInfo, CoreError> {
         self.info().ok_or_else(no_project)
     }
+}
+
+/// [`Session`] as plain data; see [`Engine::export_session`].
+#[derive(Serialize, Deserialize)]
+struct SessionSnapshot {
+    doc: Option<Document>,
+    path: Option<PathBuf>,
+    history: HistorySnapshot,
 }
 
 pub(crate) fn no_project() -> CoreError {
@@ -111,7 +124,10 @@ impl Ctx<'_> {
 /// Owns the open project and the command registry.
 pub struct Engine {
     registry: Registry,
-    session: Session,
+    pub(crate) session: Session,
+    /// An agent whose transaction was aborted by someone else; its next
+    /// command is refused once with `transaction_aborted`.
+    aborted: Option<Origin>,
 }
 
 impl Default for Engine {
@@ -128,6 +144,7 @@ impl Engine {
         Self {
             registry,
             session: Session::default(),
+            aborted: None,
         }
     }
 
@@ -145,6 +162,18 @@ impl Engine {
             CoreError::new(ErrorCode::UnknownCommand, format!("unknown command `{id}`"))
         })?;
         let info = cmd.info();
+        if self.aborted.as_ref() == Some(&origin) {
+            self.aborted = None;
+            return Err(CoreError::new(
+                ErrorCode::TransactionAborted,
+                "your open transaction was rolled back (aborted by the person or after 5 minutes without requests); start the step again",
+            ));
+        }
+        if let Some(owner) = self.session.history.open_origin()
+            && *owner != origin
+        {
+            return Err(busy(owner));
+        }
         if matches!(info.kind, CommandKind::Mutating | CommandKind::Query)
             && self.session.doc.is_none()
         {
@@ -182,6 +211,56 @@ impl Engine {
         }
     }
 
+    /// Rolls back the open transaction whoever owns it (the person's
+    /// "abort" button, the idle-agent watchdog). Returns what it touched.
+    pub fn abort_transaction(&mut self) -> Result<Vec<Target>, CoreError> {
+        let owner =
+            self.session.history.open_origin().cloned().ok_or_else(|| {
+                CoreError::new(ErrorCode::NoTransaction, "no transaction is open")
+            })?;
+        let doc = self.session.doc.as_mut().ok_or_else(no_project)?;
+        let touched = self.session.history.rollback(doc)?;
+        if matches!(owner, Origin::Agent { .. }) {
+            self.aborted = Some(owner);
+        }
+        Ok(touched)
+    }
+
+    /// The open project with its file path and undo history, as JSON, so
+    /// another IDraft process can take over the work (a background IDraft
+    /// handing it to the window). An open transaction is rolled back first.
+    pub fn export_session(&mut self) -> Value {
+        if self.session.history.open_origin().is_some() {
+            let _ = self.abort_transaction();
+        }
+        serde_json::to_value(SessionSnapshot {
+            doc: self.session.doc.clone(),
+            path: self.session.path.clone(),
+            history: self.session.history.snapshot(),
+        })
+        .expect("a session serializes")
+    }
+
+    /// Takes over a session from [`Engine::export_session`]. Refused while a
+    /// project is open, so it never replaces anyone's work.
+    pub fn import_session(&mut self, snapshot: Value) -> Result<(), CoreError> {
+        if self.session.doc.is_some() {
+            return Err(CoreError::new(ErrorCode::Busy, "a project is already open"));
+        }
+        let s: SessionSnapshot = serde_json::from_value(snapshot).map_err(|e| {
+            CoreError::new(
+                ErrorCode::InvalidParams,
+                format!("not an IDraft session: {e}"),
+            )
+        })?;
+        self.session = Session {
+            doc: s.doc,
+            path: s.path,
+            history: History::from_snapshot(s.history),
+        };
+        Ok(())
+    }
+
     pub fn state(&self) -> EngineState {
         let h = &self.session.history;
         EngineState {
@@ -191,8 +270,23 @@ impl Engine {
             undo_label: h.undo_label().map(str::to_string),
             redo_label: h.redo_label().map(str::to_string),
             transaction_open: h.transaction_open(),
+            transaction_owner: h.open_origin().cloned(),
+            undo_origin: h.undo_origin().cloned(),
+            redo_origin: h.redo_origin().cloned(),
         }
     }
+}
+
+fn busy(owner: &Origin) -> CoreError {
+    let who = match owner {
+        Origin::Human => "the person".to_string(),
+        Origin::Agent { session } => format!("an agent ({session})"),
+        Origin::Plugin { id } => format!("the plugin {id}"),
+    };
+    CoreError::new(
+        ErrorCode::Busy,
+        format!("{who} is in the middle of a step; try again when it is finished"),
+    )
 }
 
 fn dedup(targets: &mut Vec<Target>) {

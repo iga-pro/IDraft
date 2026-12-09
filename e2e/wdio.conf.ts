@@ -1,6 +1,6 @@
 // End-to-end tests: drive the real desktop app through tauri-driver (Linux).
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,8 @@ let driver: ChildProcess | undefined;
 
 export const config: WebdriverIO.Config = {
   runner: 'local',
-  specs: ['./specs/**/*.e2e.ts'],
+  // In this order: smoke expects a first run; agent runs after it.
+  specs: process.env.E2E_SPEC ? [process.env.E2E_SPEC] : ['./specs/smoke.e2e.ts', './specs/agent.e2e.ts'],
   maxInstances: 1,
   hostname: '127.0.0.1',
   port: 4444,
@@ -30,6 +31,14 @@ export const config: WebdriverIO.Config = {
     process.env.XDG_CONFIG_HOME = path.join(home, 'config');
     process.env.XDG_DATA_HOME = path.join(home, 'data');
     process.env.IDRAFT_E2E_DIR = home;
+    // A known MCP port and token, in the app data dir the app reads.
+    const port = 17000 + Math.floor(Math.random() * 2000);
+    const token = `e2e-${Math.random().toString(36).slice(2)}`;
+    const appData = path.join(home, 'data', 'ru.iga-pro.idraft');
+    mkdirSync(appData, { recursive: true });
+    writeFileSync(path.join(appData, 'mcp.json'), JSON.stringify({ enabled: true, port, token }));
+    process.env.IDRAFT_E2E_MCP_URL = `http://127.0.0.1:${port}/mcp`;
+    process.env.IDRAFT_E2E_MCP_TOKEN = token;
     process.env.LANG = 'en_US.UTF-8';
   },
 

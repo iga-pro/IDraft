@@ -5,7 +5,7 @@ use super::document::{Document, Entity, EntityId, ProjectMeta};
 use crate::error::{CoreError, ErrorCode};
 
 /// What a change applies to.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(tag = "kind", content = "id", rename_all = "snake_case")]
 pub enum Target {
     Meta,
@@ -40,6 +40,14 @@ fn decode<T: serde::de::DeserializeOwned>(v: &Value) -> Result<T, CoreError> {
 }
 
 impl Document {
+    /// The current stored value of `target` (`None`: the entity does not exist).
+    pub fn snapshot(&self, target: &Target) -> Option<Value> {
+        match target {
+            Target::Meta => Some(to_value(&self.meta)),
+            Target::Entity(id) => self.entities.get(id).map(to_value),
+        }
+    }
+
     /// Applies a recorded change in the given direction.
     pub fn apply(&mut self, change: &Change, dir: Direction) -> Result<(), CoreError> {
         let state = match dir {

@@ -16,7 +16,9 @@ pub struct ProjectMeta {
 }
 
 /// Identifier of an entity in the document (UUID v4 string).
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(transparent)]
 pub struct EntityId(pub String);
 

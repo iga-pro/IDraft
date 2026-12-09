@@ -3,7 +3,7 @@
 [Русская версия](ARCHITECTURE.ru.md)
 
 This document explains how IDraft is built and why. It covers stage 1 (the
-skeleton); later stages add sections.
+skeleton) and stage 2 (MCP, section 9); later stages add sections.
 
 ## 1. Layers
 
@@ -127,7 +127,9 @@ people where the genuine program lives.
 **Per-package binaries.** The Tauri bundler writes the bundle type
 (`nsis`, `msi`, `deb`, `rpm`, `appimage`) into the executable, so the binary
 differs between packages. `SHA256SUMS.json` therefore lists one binary hash
-per package, and the app compares against the entry for its own bundle type.
+per package, and the app compares against the entry for its own bundle type. The
+`idraft-mcp` bridge next to the executable is listed and checked the same
+way; a missing bridge counts as a mismatch.
 
 **The repository must be public**, or GitHub answers 404 and every official
 build would show the red warning. The release workflow refuses to publish
@@ -162,14 +164,88 @@ English. Shortcuts use the physical key, so they work in any keyboard layout.
 
 - **CI** (`ci.yml`, Windows + Linux): rustfmt, clippy `-D warnings`, Rust
   tests, ESLint + Prettier, Vitest, release-script tests, debug build,
-  `idraft --selftest`, and on Linux end-to-end tests that drive the real app
-  through `tauri-driver`.
+  `idraft --selftest`, an MCP round trip over stdio through `idraft-mcp` and
+  `idraft --mcp-stdio`, and on Linux the MCP Inspector CLI and end-to-end
+  tests that drive the real app through `tauri-driver`, with a live MCP agent.
 - **Release** (`release.yml`, tag `v*`): repository is public → full CI →
   signed official builds → install and self-test every package on real
-  runners, hashing what got installed → `SHA256SUMS.json` + `latest.json` →
+  runners, an MCP round trip through each installed `idraft-mcp`, hashing
+  what got installed → `SHA256SUMS.json` + `latest.json` →
   publish. Any red step means nothing is published.
 - `idraft --selftest`: registry schemas, translations, a
   new/rename/undo/redo/save/open round trip, own-file hash.
 
 The repository uses SHA-256 git object IDs. `actions/checkout` cannot fetch
 them, so workflows check out with `git init --object-format=sha256`.
+
+## 9. MCP server and agents (stage 2)
+
+```
+  Claude Code / Cursor / Gemini CLI          Claude Desktop / Codex CLI
+          │ Streamable HTTP + token                  │ stdio
+          │                                 idraft-mcp  (or AppImage --mcp-stdio)
+          │                                          │ HTTP + token from mcp.json
+          ▼                                          ▼
+  ┌──────────── idraft (window)  or  idraft --headless ────────────┐
+  │ idraft-mcp-server (rmcp + axum) on 127.0.0.1:<port>/mcp        │
+  │   tools = command registry · resources · agent activity        │
+  │                     │                                          │
+  │        SharedEngine: one idraft-core Engine per process        │
+  │                     │ EngineEvent after every command          │
+  │        window (Tauri + React): live state, agent feed          │
+  └────────────────────────────────────────────────────────────────┘
+```
+
+- **`crates/idraft-mcp-server`** has no Tauri. It turns registry commands into
+  MCP tools (name = command id, description and JSON schema from the
+  registry, annotations: queries read-only, `project_new`/`project_open`
+  destructive, the rest undoable), serves two resources, records agent
+  activity and checks the bearer token (axum layer). `rmcp` checks `Origin`
+  against DNS rebinding. Port and token live in `mcp.json` in the
+  app data folder (`0600` on Linux).
+- **`SharedEngine`** wraps the core `Engine` for the window, the MCP server and
+  `--headless`. Every command, from a person or an agent, emits an
+  `EngineEvent`; the window turns it into `state-changed` and `agent-activity`
+  events, so agent edits appear without polling.
+- **Agents are clients, not sessions.** MCP `2026-07-28` (rmcp 3.12) has no
+  sessions; `clientInfo.name` arrives with each request. History records
+  `Origin::Agent { session: <client name> }`, shown as "Agent (*client*):
+  *step*". A grouped step (`begin_transaction`) belongs to its client: others,
+  the person included, get `busy`; the window offers **Abort**; a step whose
+  owner sent nothing for 5 minutes rolls back. "Connected" means a request in
+  the last 2 minutes.
+- **Agents never lose a person's work.** The core refuses `project_new` and
+  `project_open` from an agent while the project has unsaved changes
+  (`unsaved_changes`).
+- **Undo everything agents did** is a core command (`idraft-core`, `commands/agent.rs`): it reverts
+  every agent step since start as one new undoable step and leaves objects the
+  person changed afterwards, listing them first.
+- **One IDraft at a time** (`tauri-plugin-single-instance`), so only one
+  process owns the port.
+- **`idraft --headless`** runs the engine and the server without Tauri (exit
+  codes: 3 port in use, 4 MCP off). **`idraft-mcp`** is a stdio↔HTTP bridge
+  (library + binary; `idraft --mcp-stdio` runs the same code): it checks that
+  the port answers as IDraft, starts `idraft --headless --idle-exit 600` when
+  nothing runs, re-reads `mcp.json` before each new connection and introduces
+  itself upstream with the stdio client's name. An AppImage is mounted at a
+  new path on every launch, so inside one the Connect dialog points clients at
+  `<image> --mcp-stdio`, and the bridge starts the image.
+- **The window takes over a background IDraft.** If the window starts while
+  a headless IDraft holds the port and the window has no project open, it
+  calls `POST /idraft/handover` (behind the token). The headless process
+  hands over its project with the undo history (`Engine::export_session`,
+  rolling back an unfinished step), refuses every later command with `Busy`
+  and exits; the window imports the session and takes the port. A window
+  that already has a project leaves the background IDraft alone and shows
+  "port in use".
+- **Client settings** (`connect.rs`) are generated from the current port,
+  token and launcher and pinned by snapshot tests. Writing a client's file
+  parses it, replaces only `mcpServers.idraft`, keeps a `.bak` and refuses a
+  file that is not a JSON object.
+- **Packaging.** `tauri.bundle.conf.json` adds `idraft-mcp` as an external
+  binary, built by `scripts/release/sidecar.mjs`; it is a separate config
+  because `tauri-build` requires the file to exist, which plain `cargo build`
+  and `cargo test` should not.
+- **Future agent vision** (`view_screenshot_2d`, `view_screenshot_3d` with a
+  camera the agent chooses) is specified in the stage 2 design, section 9, and
+  arrives with the editors and the 3D view.

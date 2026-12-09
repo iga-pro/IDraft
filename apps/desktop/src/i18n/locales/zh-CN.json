@@ -173,5 +173,36 @@
     "copy": "复制地址",
     "copied": "已复制",
     "networkWarning": "请仅通过地址旁标注的网络转账，通过其他网络发送的资产可能会丢失。"
+  },
+  "integrity": {
+    "title": "此 IDraft 副本不是正版",
+    "body": "此 IDraft 的文件与官方发布版本不一致，可能已被他人修改。",
+    "advice": "请关闭 IDraft，删除此副本，并仅从以下地址重新下载：",
+    "closeIn": "关闭（{{seconds}}）",
+    "verified": "正版",
+    "verifiedHint": "与 GitHub 上的官方发布版本一致。",
+    "unofficial": "非官方构建",
+    "unofficialHint": "在官方发布流程之外构建，因此不做校验。",
+    "checking": "正在校验…",
+    "unchecked": "未校验",
+    "notGenuine": "非正版"
+  },
+  "update": {
+    "available": "IDraft {{version}} 已发布",
+    "verifiedNote": "安装前会校验签名和 SHA-256。",
+    "manualNote": "请通过软件包管理器安装，或从发布页面下载。",
+    "install": "安装并重启",
+    "installing": "正在安装…",
+    "later": "稍后",
+    "openRelease": "打开发布页面",
+    "errors": {
+      "hash_mismatch": "下载的更新与官方 SHA-256 不一致，未安装。",
+      "manifest_unavailable": "无法获取官方校验值，因此未安装更新。请稍后再试。",
+      "unsupported_package": "此安装方式无法自动更新。",
+      "signature": "更新签名无效，未安装。",
+      "download_failed": "无法下载更新，请检查网络连接。",
+      "install_failed": "无法安装更新。",
+      "no_update": "没有可安装的更新。"
+    }
   }
 }

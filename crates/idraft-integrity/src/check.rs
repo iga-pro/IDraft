@@ -117,7 +117,13 @@ pub fn verify(
 
 /// Downloads a manifest. `Ok(None)` means the release does not exist (HTTP 404).
 pub fn fetch_manifest(url: &str, timeout: Duration) -> Result<Option<Manifest>, String> {
+    // The OS trust store, not a bundled one: antivirus HTTPS scanning and
+    // corporate proxies install their own root certificates there.
+    let tls = ureq::tls::TlsConfig::builder()
+        .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+        .build();
     let agent: ureq::Agent = ureq::Agent::config_builder()
+        .tls_config(tls)
         .timeout_global(Some(timeout))
         .user_agent(concat!("IDraft/", env!("CARGO_PKG_VERSION")))
         .build()

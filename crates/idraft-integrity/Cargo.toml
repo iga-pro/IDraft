@@ -11,7 +11,7 @@ repository.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "platform-verifier"] }
 
 [dev-dependencies]
 tempfile.workspace = true

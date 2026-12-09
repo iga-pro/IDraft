@@ -7,6 +7,9 @@ import { TopBar } from '../components/TopBar';
 import { ProjectView } from '../features/project/ProjectView';
 import { AboutDialog } from '../features/about/AboutDialog';
 import { DonateDialog } from '../features/donate/DonateDialog';
+import { IntegrityBadge } from '../features/integrity/IntegrityBadge';
+import { IntegrityWarning } from '../features/integrity/IntegrityWarning';
+import { UpdateBanner } from '../features/update/UpdateBanner';
 import { FirstRunDialog } from '../features/firstRun/FirstRunDialog';
 import { CommandPalette } from '../features/palette/CommandPalette';
 import { UnsavedDialog } from '../features/project/unsavedDialog';
@@ -14,7 +17,18 @@ import { projectActions } from '../features/project/useProjectActions';
 import { SettingsDialog } from '../features/settings/SettingsDialog';
 import { StartScreen } from '../features/start/StartScreen';
 import { setI18nLanguage } from '../i18n';
-import { appInfo, onCloseRequested, onStateChanged, type AppInfo } from '../lib/ipc';
+import {
+  appInfo,
+  integrityStatus,
+  isTampered,
+  onCloseRequested,
+  onIntegrityChecked,
+  onStateChanged,
+  updateCheck,
+  type AppInfo,
+  type UpdateInfo,
+  type Verdict,
+} from '../lib/ipc';
 import { projectStore, useProject } from '../stores/project';
 import { useSettings } from '../stores/settings';
 import { watchTheme } from '../theme/theme';
@@ -30,6 +44,9 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [help, setHelp] = useState<HelpItem | null>(null);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [warningClosed, setWarningClosed] = useState(false);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const firstRunAcknowledged = useSettings((s) => s.firstRunAcknowledged);
   const acknowledgeFirstRun = useSettings((s) => s.acknowledgeFirstRun);
 
@@ -42,9 +59,15 @@ export function App() {
     const store = projectStore();
     store.getState().refresh();
     appInfo().then(setInfo);
+    integrityStatus().then((v) => setVerdict((cur) => cur ?? v));
+    // Update check failures (offline, rate limits) are silent: the app works without it.
+    updateCheck()
+      .then(setUpdate)
+      .catch((e) => console.warn('update check failed', e));
     const unlisteners = [
       onStateChanged((e) => store.getState().setState(e.state)),
       onCloseRequested(() => projectActions.closeWindow()),
+      onIntegrityChecked(setVerdict),
     ];
     return () => unlisteners.forEach((u) => u.then((f) => f()));
   }, []);
@@ -95,7 +118,9 @@ export function App() {
         menu={<HelpMenu onSelect={setHelp} />}
       />
       {hasProject ? <ProjectView /> : <StartScreen />}
-      <StatusBar version={info?.version ?? null} />
+      <StatusBar version={info?.version ?? null}>
+        <IntegrityBadge verdict={verdict} />
+      </StatusBar>
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <AboutDialog
@@ -113,6 +138,12 @@ export function App() {
         }}
       />
       <UnsavedDialog />
+      {update && !isTampered(verdict) && (
+        <UpdateBanner info={update} onDismiss={() => setUpdate(null)} />
+      )}
+      {isTampered(verdict) && !warningClosed && (
+        <IntegrityWarning onClose={() => setWarningClosed(true)} />
+      )}
       <Toaster />
     </div>
   );

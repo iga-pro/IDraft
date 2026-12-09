@@ -173,5 +173,36 @@
     "copy": "Copy address",
     "copied": "Copied",
     "networkWarning": "Send only on the network shown next to each address — coins sent on another network may be lost."
+  },
+  "integrity": {
+    "title": "This copy of IDraft is not genuine",
+    "body": "The files of this IDraft do not match the official release. Someone may have modified them.",
+    "advice": "Close IDraft, delete this copy and download it again only from:",
+    "closeIn": "Close ({{seconds}})",
+    "verified": "Genuine",
+    "verifiedHint": "Matches the official release on GitHub.",
+    "unofficial": "Unofficial build",
+    "unofficialHint": "Built outside the official release pipeline, so it is not checked.",
+    "checking": "Checking…",
+    "unchecked": "Not checked",
+    "notGenuine": "Not genuine"
+  },
+  "update": {
+    "available": "IDraft {{version}} is available",
+    "verifiedNote": "Signature and SHA-256 are checked before installing.",
+    "manualNote": "Install it with your package manager or download it from the release page.",
+    "install": "Install and restart",
+    "installing": "Installing…",
+    "later": "Later",
+    "openRelease": "Open release page",
+    "errors": {
+      "hash_mismatch": "The downloaded update does not match the official SHA-256. It was not installed.",
+      "manifest_unavailable": "Could not get the official checksums, so the update was not installed. Try again later.",
+      "unsupported_package": "This installation cannot update itself.",
+      "signature": "The update signature is invalid. It was not installed.",
+      "download_failed": "Could not download the update. Check your connection.",
+      "install_failed": "The update could not be installed.",
+      "no_update": "There is no update to install."
+    }
   }
 }

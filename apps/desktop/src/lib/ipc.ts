@@ -107,3 +107,39 @@ export function onCloseRequested(cb: () => void): Promise<UnlistenFn> {
 export function confirmClose(): Promise<void> {
   return invoke('confirm_close');
 }
+
+export type Verdict =
+  | { status: 'verified' }
+  | { status: 'mismatch'; actual: string }
+  | { status: 'unknown_version' }
+  | { status: 'unchecked'; reason: string }
+  | { status: 'unofficial' };
+
+/** True when the installed files are not the official release (red warning). */
+export function isTampered(v: Verdict | null): boolean {
+  return v?.status === 'mismatch' || v?.status === 'unknown_version';
+}
+
+export function integrityStatus(): Promise<Verdict> {
+  return invoke<Verdict>('integrity_status');
+}
+
+export function onIntegrityChecked(cb: (v: Verdict) => void): Promise<UnlistenFn> {
+  return listen<Verdict>('integrity-checked', (event) => cb(event.payload));
+}
+
+export interface UpdateInfo {
+  version: string;
+  notes: string | null;
+  can_auto_install: boolean;
+  release_url: string;
+}
+
+export function updateCheck(): Promise<UpdateInfo | null> {
+  return invoke<UpdateInfo | null>('update_check');
+}
+
+/** Rejects with a code translated as `update.errors.<code>`. */
+export function updateInstall(): Promise<void> {
+  return invoke('update_install');
+}

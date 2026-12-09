@@ -28,7 +28,13 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi", "appimage", "deb", "rpm"],
+    "targets": [
+      "nsis",
+      "msi",
+      "appimage",
+      "deb",
+      "rpm"
+    ],
     "publisher": "IgaTheDev",
     "homepage": "https://iga-pro.ru",
     "copyright": "© 2026 IgaTheDev. MIT License.",
@@ -44,11 +50,29 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "nsis": { "installMode": "currentUser" }
+      "nsis": {
+        "installMode": "currentUser"
+      }
     },
     "linux": {
-      "deb": { "section": "electronics" },
-      "rpm": { "release": "1" }
+      "deb": {
+        "section": "electronics"
+      },
+      "rpm": {
+        "release": "1"
+      }
+    },
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDcyMzlEQzQ5QzI2N0I5Q0IKUldUTHVXZkNTZHc1Y3RuWkpiWHFyak5iWXFwUDNzUnRNblFTZE1iWXUyT25lRmJHeStKY0Z2YksK",
+      "endpoints": [
+        "https://github.com/iga-pro/IDraft/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

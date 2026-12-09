@@ -1,0 +1,27 @@
+{
+  "app": {
+    "name": "IDraft",
+    "loading": "加载中…"
+  },
+  "commands": {
+    "project_new": { "title": "新建项目", "description": "创建一个新的空项目。" },
+    "project_open": { "title": "打开项目…", "description": "打开 .idraft 项目文件。" },
+    "project_save": { "title": "保存项目", "description": "将项目保存到其文件或新路径。" },
+    "project_info": { "title": "项目信息", "description": "显示项目名称、文件和保存状态。" },
+    "project_set_name": { "title": "重命名项目", "description": "更改项目名称。" },
+    "undo": { "title": "撤销", "description": "撤销上一步。" },
+    "redo": { "title": "重做", "description": "重做上一个被撤销的步骤。" },
+    "begin_transaction": {
+      "title": "开始组合步骤",
+      "description": "将后续操作合并为一个撤销步骤。"
+    },
+    "commit_transaction": {
+      "title": "完成组合步骤",
+      "description": "结束合并，形成一个撤销步骤。"
+    },
+    "rollback_transaction": {
+      "title": "取消组合步骤",
+      "description": "放弃组合步骤开始以来的所有更改。"
+    }
+  }
+}

@@ -1,0 +1,96 @@
+// Typed wrappers around the Tauri IPC commands exposed by `src-tauri/src/ipc.rs`.
+import { invoke } from '@tauri-apps/api/core';
+import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+
+export type ErrorCode =
+  | 'unknown_command'
+  | 'invalid_params'
+  | 'no_project'
+  | 'nothing_to_undo'
+  | 'nothing_to_redo'
+  | 'transaction_open'
+  | 'no_transaction'
+  | 'no_path'
+  | 'io'
+  | 'invalid_file'
+  | 'format_too_new'
+  | 'not_found';
+
+export interface CoreError {
+  code: ErrorCode;
+  message: string;
+}
+
+export type CommandKind = 'mutating' | 'query' | 'history' | 'file';
+
+export interface CommandInfo {
+  id: string;
+  kind: CommandKind;
+  description: string;
+  params_schema: JsonSchema;
+  result_schema: JsonSchema;
+}
+
+export interface JsonSchema {
+  type?: string | string[];
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  description?: string;
+  default?: unknown;
+  [key: string]: unknown;
+}
+
+export interface ProjectInfo {
+  id: string;
+  name: string;
+  path: string | null;
+  dirty: boolean;
+  format_version: number;
+}
+
+export interface EngineState {
+  project: ProjectInfo | null;
+  can_undo: boolean;
+  can_redo: boolean;
+  undo_label: string | null;
+  redo_label: string | null;
+  transaction_open: boolean;
+}
+
+export type Target = { kind: 'meta' } | { kind: 'entity'; id: string };
+
+export interface StateChanged {
+  state: EngineState;
+  changed: Target[];
+}
+
+export interface AppInfo {
+  version: string;
+  official: boolean;
+  package: string | null;
+  platform: string;
+}
+
+export function isCoreError(e: unknown): e is CoreError {
+  return typeof e === 'object' && e !== null && 'code' in e && 'message' in e;
+}
+
+export function executeCommand<T = unknown>(id: string, params: object = {}): Promise<T> {
+  return invoke<T>('execute_command', { id, params });
+}
+
+export function listCommands(): Promise<CommandInfo[]> {
+  return invoke<CommandInfo[]>('list_commands');
+}
+
+export function getState(): Promise<EngineState> {
+  return invoke<EngineState>('get_state');
+}
+
+export function appInfo(): Promise<AppInfo> {
+  return invoke<AppInfo>('app_info');
+}
+
+export function onStateChanged(cb: (e: StateChanged) => void): Promise<UnlistenFn> {
+  return listen<StateChanged>('state-changed', (event) => cb(event.payload));
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "IDraft",
+  "mainBinaryName": "idraft",
+  "version": "../package.json",
+  "identifier": "ru.iga-pro.idraft",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "IDraft",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 960,
+        "minHeight": 600,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi", "appimage", "deb", "rpm"],
+    "publisher": "IgaTheDev",
+    "homepage": "https://iga-pro.ru",
+    "copyright": "© 2026 IgaTheDev. MIT License.",
+    "category": "DeveloperTool",
+    "shortDescription": "Simple open-source PCB design, built for AI agents and humans",
+    "longDescription": "IDraft is an open-source printed circuit board design tool. AI agents drive it through a local MCP server; people review, edit and approve.",
+    "license": "MIT",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": { "installMode": "currentUser" }
+    },
+    "linux": {
+      "deb": { "section": "electronics" },
+      "rpm": { "release": "1" }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+(kicad_symbol_lib
+	(version 20251024)
+	(symbol "Orphan"
+		(extends "Missing")
+		(property "Reference" "U" (at 0 0 0) (effects (font (size 1.27 1.27))))
+	)
+)

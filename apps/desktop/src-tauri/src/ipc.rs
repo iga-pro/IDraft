@@ -100,11 +100,11 @@ pub struct ClientSettings {
 #[tauri::command]
 pub async fn connect_snippets(state: State<'_, AppState>) -> Result<Vec<ClientSettings>, ()> {
     let status = state.mcp.lock().await.status();
-    let exe = connect::idraft_mcp_path();
+    let launcher = connect::Launcher::current();
     Ok(Client::ALL
         .into_iter()
         .map(|client| {
-            let s = connect::snippet(client, status.port, &status.token, &exe);
+            let s = connect::snippet(client, status.port, &status.token, &launcher);
             ClientSettings {
                 client,
                 kind: s.kind,
@@ -133,6 +133,6 @@ pub async fn connect_install(
         &file,
         status.port,
         &status.token,
-        &connect::idraft_mcp_path(),
+        &connect::Launcher::current(),
     )
 }

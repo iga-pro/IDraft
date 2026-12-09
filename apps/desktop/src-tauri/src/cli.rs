@@ -15,6 +15,8 @@ Options:
   --headless           Run only the MCP server for AI agents, without a window
                        (exit codes: 3 = port in use, 4 = MCP turned off in settings)
   --idle-exit <secs>   With --headless: exit after <secs> without requests
+  --mcp-stdio          Serve MCP on stdin/stdout for AI clients that start a
+                       command (starts IDraft in the background if needed)
   --help               Print this help and exit";
 
 /// What the command line asks for.
@@ -25,6 +27,7 @@ pub enum Mode {
     Selftest,
     Help,
     Headless { idle_exit: Option<u64> },
+    McpStdio,
     Invalid(String),
 }
 
@@ -53,6 +56,7 @@ pub fn parse(args: &[String]) -> Mode {
         (["--version"], None) => Mode::Version,
         (["--selftest"], None) => Mode::Selftest,
         (["--help"], None) => Mode::Help,
+        (["--mcp-stdio"], None) => Mode::McpStdio,
         ([one], None) => Mode::Invalid(format!("unknown option: {one}")),
         _ => Mode::Invalid(format!("options cannot be combined: {}", flags.join(" "))),
     }
@@ -62,7 +66,8 @@ pub fn parse(args: &[String]) -> Mode {
 /// `None` to start the GUI.
 pub fn run_cli(args: &[String]) -> Option<i32> {
     let mode = parse(args);
-    if mode != Mode::Gui {
+    // stdin/stdout of --mcp-stdio are the client's pipes: keep them.
+    if mode != Mode::Gui && mode != Mode::McpStdio {
         attach_console();
     }
     match mode {
@@ -90,6 +95,7 @@ pub fn run_cli(args: &[String]) -> Option<i32> {
         Mode::Headless { idle_exit } => Some(crate::headless::run(
             idle_exit.map(std::time::Duration::from_secs),
         )),
+        Mode::McpStdio => Some(idraft_mcp::run()),
         Mode::Invalid(why) => {
             eprintln!("{why}\n\n{HELP}");
             Some(2)

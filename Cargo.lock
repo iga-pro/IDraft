@@ -1993,6 +1993,7 @@ dependencies = [
  "dirs 6.0.0",
  "idraft-core",
  "idraft-integrity",
+ "idraft-mcp",
  "idraft-mcp-server",
  "rmcp",
  "serde",

@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::io::{self, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
@@ -83,4 +83,29 @@ impl McpConfig {
         }
         fs::rename(&tmp, dir.join(CONFIG_FILE))
     }
+}
+
+/// The AppImage file this program runs from, given its own path and the
+/// `APPDIR` / `APPIMAGE` variables. The image is mounted at a new temporary
+/// path on every launch, so anything that starts IDraft later must run the
+/// image itself. A program merely started by some other AppImage inherits
+/// that image's variables, so they count only when `exe` lies inside `APPDIR`.
+pub fn appimage_of(
+    exe: &std::path::Path,
+    appdir: Option<&std::ffi::OsStr>,
+    appimage: Option<&std::ffi::OsStr>,
+) -> Option<PathBuf> {
+    let appdir = appdir.filter(|d| !d.is_empty())?;
+    let appimage = appimage.filter(|i| !i.is_empty())?;
+    exe.starts_with(appdir).then(|| PathBuf::from(appimage))
+}
+
+/// [`appimage_of`] for this process.
+pub fn current_appimage() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    appimage_of(
+        &exe,
+        std::env::var_os("APPDIR").as_deref(),
+        std::env::var_os("APPIMAGE").as_deref(),
+    )
 }

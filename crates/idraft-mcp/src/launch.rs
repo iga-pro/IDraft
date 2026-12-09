@@ -26,10 +26,14 @@ pub enum LaunchError {
     Failed(String),
 }
 
-/// `IDRAFT_BIN` if set (even empty), else `idraft` next to this program.
+/// `IDRAFT_BIN` if set (even empty), else the AppImage this program runs
+/// from, else `idraft` next to this program.
 pub fn idraft_path() -> PathBuf {
     if let Some(bin) = std::env::var_os("IDRAFT_BIN") {
         return bin.into();
+    }
+    if let Some(image) = idraft_mcp_server::current_appimage() {
+        return image;
     }
     let name = format!("idraft{}", std::env::consts::EXE_SUFFIX);
     std::env::current_exe()

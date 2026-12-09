@@ -79,3 +79,50 @@ fn data_dir_honours_override() {
     let default = idraft_mcp_server::app_data_dir().unwrap();
     assert!(default.ends_with("ru.iga-pro.idraft"), "{default:?}");
 }
+
+#[test]
+fn appimage_only_when_running_inside_its_mount() {
+    use idraft_mcp_server::appimage_of;
+    use std::ffi::OsStr;
+    use std::path::Path;
+    let image = Some(OsStr::new("/home/u/Apps/IDraft.AppImage"));
+    let mount = Some(OsStr::new("/tmp/.mount_IDraftXyz"));
+    // Inside our own AppImage: launch the image, not the temporary mount.
+    assert_eq!(
+        appimage_of(
+            Path::new("/tmp/.mount_IDraftXyz/usr/bin/idraft"),
+            mount,
+            image
+        ),
+        Some(Path::new("/home/u/Apps/IDraft.AppImage").to_path_buf())
+    );
+    // Started by another AppImage (e.g. an editor) that leaked its variables.
+    assert_eq!(
+        appimage_of(Path::new("/usr/bin/idraft-mcp"), mount, image),
+        None
+    );
+    assert_eq!(
+        appimage_of(
+            Path::new("/tmp/.mount_IDraftXyz/usr/bin/idraft"),
+            None,
+            image
+        ),
+        None
+    );
+    assert_eq!(
+        appimage_of(
+            Path::new("/tmp/.mount_IDraftXyz/usr/bin/idraft"),
+            mount,
+            None
+        ),
+        None
+    );
+    assert_eq!(
+        appimage_of(
+            Path::new("/tmp/.mount_IDraftXyz/usr/bin/idraft"),
+            mount,
+            Some(OsStr::new(""))
+        ),
+        None
+    );
+}

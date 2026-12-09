@@ -1,12 +1,37 @@
 use std::path::{Path, PathBuf};
 
-use idraft_desktop::connect::{self, Client, ConnectError, Snippet};
+use idraft_desktop::connect::{self, Client, ConnectError, Launcher, Snippet};
 use serde_json::{Value, json};
 
 const TOKEN: &str = "tok_abc-123";
 
 fn snip(client: Client, exe: &str) -> Snippet {
-    connect::snippet(client, 7777, TOKEN, Path::new(exe))
+    connect::snippet(client, 7777, TOKEN, &Launcher::bridge(exe))
+}
+
+#[test]
+fn appimage_launcher_runs_the_image_with_mcp_stdio() {
+    let l = Launcher::appimage("/home/u/Apps/IDraft.AppImage");
+    let s = connect::snippet(Client::ClaudeDesktop, 7777, TOKEN, &l);
+    assert_eq!(
+        serde_json::from_str::<Value>(&s.text).unwrap(),
+        json!({"mcpServers": {"idraft": {
+            "command": "/home/u/Apps/IDraft.AppImage",
+            "args": ["--mcp-stdio"]
+        }}})
+    );
+    let s = connect::snippet(Client::CodexCli, 7777, TOKEN, &l);
+    assert_eq!(
+        s.text,
+        "[mcp_servers.idraft]\ncommand = \"/home/u/Apps/IDraft.AppImage\"\nargs = [\"--mcp-stdio\"]\n"
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("claude_desktop_config.json");
+    connect::install(Client::ClaudeDesktop, &file, 7777, TOKEN, &l).unwrap();
+    assert_eq!(
+        read(&file)["mcpServers"]["idraft"]["args"],
+        json!(["--mcp-stdio"])
+    );
 }
 
 #[test]
@@ -103,7 +128,7 @@ fn install(client: Client, file: &Path) -> Result<connect::InstallReport, Connec
         file,
         7777,
         TOKEN,
-        Path::new("/opt/idraft/idraft-mcp"),
+        &Launcher::bridge("/opt/idraft/idraft-mcp"),
     )
 }
 

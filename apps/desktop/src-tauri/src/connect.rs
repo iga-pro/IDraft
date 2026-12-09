@@ -60,15 +60,57 @@ pub enum ConnectError {
     Io(String),
 }
 
+/// The command a client that starts its MCP server runs to reach IDraft.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Launcher {
+    pub command: PathBuf,
+    pub args: Vec<String>,
+}
+
+impl Launcher {
+    /// The `idraft-mcp` bridge installed next to IDraft.
+    pub fn bridge(path: impl Into<PathBuf>) -> Self {
+        Self {
+            command: path.into(),
+            args: Vec::new(),
+        }
+    }
+
+    /// An AppImage: its mount path changes on every launch, so clients run
+    /// the image itself as `<image> --mcp-stdio`.
+    pub fn appimage(image: impl Into<PathBuf>) -> Self {
+        Self {
+            command: image.into(),
+            args: vec!["--mcp-stdio".into()],
+        }
+    }
+
+    /// The launcher for this installation.
+    pub fn current() -> Self {
+        match idraft_mcp_server::current_appimage() {
+            Some(image) => Self::appimage(image),
+            None => Self::bridge(idraft_mcp_path()),
+        }
+    }
+
+    fn command_str(&self) -> String {
+        self.command.to_string_lossy().into_owned()
+    }
+}
+
 fn url(port: u16) -> String {
     format!("http://127.0.0.1:{port}/mcp")
 }
 
-fn entry(client: Client, port: u16, token: &str, idraft_mcp: &Path) -> Value {
+fn entry(client: Client, port: u16, token: &str, launcher: &Launcher) -> Value {
     let bearer = format!("Bearer {token}");
     match client {
         Client::ClaudeDesktop | Client::CodexCli | Client::ClaudeCode => {
-            json!({ "command": idraft_mcp.to_string_lossy() })
+            let mut e = json!({ "command": launcher.command_str() });
+            if !launcher.args.is_empty() {
+                e["args"] = json!(launcher.args);
+            }
+            e
         }
         Client::Cursor => json!({ "url": url(port), "headers": { "Authorization": bearer } }),
         Client::GeminiCli => {
@@ -80,7 +122,7 @@ fn entry(client: Client, port: u16, token: &str, idraft_mcp: &Path) -> Value {
 /// The settings to copy for `client`. Claude Desktop and Codex start the
 /// `idraft-mcp` bridge (it always reads the current port and token); the
 /// others talk HTTP directly with the token.
-pub fn snippet(client: Client, port: u16, token: &str, idraft_mcp: &Path) -> Snippet {
+pub fn snippet(client: Client, port: u16, token: &str, launcher: &Launcher) -> Snippet {
     match client {
         Client::ClaudeCode => Snippet {
             kind: "command",
@@ -92,16 +134,22 @@ pub fn snippet(client: Client, port: u16, token: &str, idraft_mcp: &Path) -> Sni
         },
         Client::CodexCli => Snippet {
             kind: "toml",
-            // A JSON string is a valid TOML basic string.
-            text: format!(
-                "[mcp_servers.idraft]\ncommand = {}\n",
-                Value::String(idraft_mcp.to_string_lossy().into_owned())
-            ),
+            // JSON strings and arrays of strings are valid TOML values.
+            text: {
+                let mut t = format!(
+                    "[mcp_servers.idraft]\ncommand = {}\n",
+                    Value::String(launcher.command_str())
+                );
+                if !launcher.args.is_empty() {
+                    t.push_str(&format!("args = {}\n", json!(launcher.args)));
+                }
+                t
+            },
         },
         _ => Snippet {
             kind: "json",
             text: pretty(
-                &json!({ "mcpServers": { "idraft": entry(client, port, token, idraft_mcp) } }),
+                &json!({ "mcpServers": { "idraft": entry(client, port, token, launcher) } }),
             ),
         },
     }
@@ -130,7 +178,7 @@ pub fn config_file(client: Client) -> Option<PathBuf> {
 }
 
 /// `idraft-mcp` next to this program.
-pub fn idraft_mcp_path() -> PathBuf {
+fn idraft_mcp_path() -> PathBuf {
     let name = format!("idraft-mcp{}", std::env::consts::EXE_SUFFIX);
     std::env::current_exe()
         .ok()
@@ -150,7 +198,7 @@ pub fn install(
     file: &Path,
     port: u16,
     token: &str,
-    idraft_mcp: &Path,
+    launcher: &Launcher,
 ) -> Result<InstallReport, ConnectError> {
     if !client.installable() {
         return Err(ConnectError::Unsupported);
@@ -177,7 +225,7 @@ pub fn install(
         ));
     };
     let replaced = servers
-        .insert("idraft".into(), entry(client, port, token, idraft_mcp))
+        .insert("idraft".into(), entry(client, port, token, launcher))
         .is_some();
 
     if let Some(dir) = file.parent() {

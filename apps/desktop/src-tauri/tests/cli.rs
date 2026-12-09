@@ -49,3 +49,13 @@ fn help_lists_headless_options() {
     assert!(cli::HELP.contains("--headless"));
     assert!(cli::HELP.contains("--idle-exit"));
 }
+
+#[test]
+fn cli_parses_mcp_stdio() {
+    assert_eq!(cli::parse(&args(&["--mcp-stdio"])), Mode::McpStdio);
+    assert!(matches!(
+        cli::parse(&args(&["--mcp-stdio", "--headless"])),
+        Mode::Invalid(_)
+    ));
+    assert!(cli::HELP.contains("--mcp-stdio"));
+}

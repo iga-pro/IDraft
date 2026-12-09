@@ -154,6 +154,7 @@ async fn every_tool_callable() {
         (sch("sch_mirror"), json!({"ids": [id], "axis": "y"})),
         (sch("sch_list_sheets"), json!({})),
         (sch("sch_get_netlist"), json!({})),
+        (sch("sch_annotate"), json!({"scope": "all"})),
         (
             sch("sch_connect"),
             json!({"from": {"id": id, "pin": "1"}, "to": {"id": id, "pin": "2"}}),

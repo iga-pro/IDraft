@@ -112,7 +112,7 @@ fn add_symbol_copies_lib_symbol_once() {
 fn add_symbol_result_has_pin_positions() {
     let (mut e, _) = sch_engine();
     let r = add(&mut e, "Basic:R", [50.8, 50.8], json!({}));
-    assert_eq!(r["reference"], "R?");
+    assert_eq!(r["reference"], "R1");
     assert_eq!(
         r["pins"],
         json!([
@@ -375,7 +375,7 @@ fn power_unknown_name_suggests() {
         "sch_add_power",
         json!({"name": "GND", "at": [0, 0]}),
     );
-    assert_eq!(g["reference"], "#PWR?");
+    assert_eq!(g["reference"], "#PWR01");
 }
 
 #[test]

@@ -203,6 +203,10 @@
     "sch_connect": {
       "title": "连接引脚",
       "description": "绕开元件用导线连接两个引脚；无路径时改用标签。"
+    },
+    "sch_annotate": {
+      "title": "元件编号",
+      "description": "为元件编号：仅限带 ? 的，或全部从 1 开始逐页编号。"
     }
   },
   "actions": {

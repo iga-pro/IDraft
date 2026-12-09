@@ -5,6 +5,7 @@ mod history;
 mod library;
 mod project;
 mod sch;
+mod sch_annotate;
 mod sch_connect;
 mod sch_edit;
 mod sch_query;
@@ -21,6 +22,7 @@ pub(crate) fn register_builtins(r: &mut Registry) {
     sch_edit::register(r);
     sch_query::register(r);
     sch_connect::register(r);
+    sch_annotate::register(r);
     sch_wire::register(r);
 }
 

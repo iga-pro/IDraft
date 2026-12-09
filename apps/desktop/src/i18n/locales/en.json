@@ -203,6 +203,10 @@
     "sch_connect": {
       "title": "Connect pins",
       "description": "Wire two pins together, routed around parts; labels when no path exists."
+    },
+    "sch_annotate": {
+      "title": "Annotate",
+      "description": "Number the parts: only those marked ?, or all from 1, sheet by sheet."
     }
   },
   "actions": {

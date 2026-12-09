@@ -12,6 +12,7 @@ use crate::error::{CoreError, ErrorCode};
 use crate::library::{ItemKind, SearchRequest};
 use crate::model::{Document, Entity, EntityId, Recorder};
 use crate::registry::{CommandKind, Registry, TypedCommand};
+use crate::schematic::annotate::reference_on_place;
 use crate::schematic::geom::{has_body_style_2, pin_points, readable, unit_count};
 use crate::schematic::model::{
     Field, Frame, LibSymbol, SchematicSettings, Sheet, SheetSymbol, SymbolInstance, TitleBlock,
@@ -588,7 +589,7 @@ fn place(
         for (k, v) in p.properties {
             set_field(&mut fields, &k, v, transform.at);
         }
-        let inst = SymbolInstance {
+        let mut inst = SymbolInstance {
             sheet,
             lib,
             unit,
@@ -598,6 +599,10 @@ fn place(
             in_bom: copy.symbol.in_bom,
             on_board: copy.symbol.on_board,
         };
+        let doc = rec.doc();
+        if let Some(r) = reference_on_place(doc, &settings(doc).annotation, &inst) {
+            set_field(&mut inst.fields, "Reference", r, inst.transform.at);
+        }
         let pins = pin_infos(&inst, &copy);
         let reference = inst.reference().to_string();
         let id = rec.insert(Entity::Symbol(inst));

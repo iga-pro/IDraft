@@ -97,7 +97,7 @@ fn project_new_defaults_to_untitled() {
     let info = run(&mut e, "project_new", json!({}));
     assert_eq!(info["name"], "Untitled");
     assert_eq!(info["dirty"], false);
-    assert_eq!(info["format_version"], 1);
+    assert_eq!(info["format_version"], idraft_core::FORMAT_VERSION);
     assert!(info["path"].is_null());
 }
 

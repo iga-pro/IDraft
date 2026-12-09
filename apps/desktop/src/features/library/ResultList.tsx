@@ -15,8 +15,6 @@ const ICON: Record<ItemKind, typeof Cpu> = { part: Cpu, symbol: Component, footp
 export const hitKey = (h: SearchHit) =>
   `${h.kind}|${h.symbol_id ?? ''}|${h.footprint_id ?? ''}|${h.value ?? ''}`;
 
-const nameOf = (id: string | null) => (id ? id.slice(id.indexOf(':') + 1) : null);
-
 /** A long list of search hits; only the rows in view are in the page. */
 export function ResultList({
   hits,
@@ -85,7 +83,6 @@ export function ResultList({
           const key = hitKey(hit);
           const active = key === selectedKey;
           const Icon = ICON[hit.kind];
-          const fp = nameOf(hit.footprint_id);
           return (
             <button
               key={`${i}:${key}`}
@@ -121,14 +118,8 @@ export function ResultList({
                   )}
                 </span>
                 <span className="block truncate text-[11px] text-ink-faint">
-                  {hit.kind === 'part' && fp ? (
-                    <span className="font-mono">{fp}</span>
-                  ) : (
-                    <>
-                      <span className="text-ink-soft">{hit.library}</span>
-                      {hit.description && <span> {hit.description}</span>}
-                    </>
-                  )}
+                  <span className="text-ink-soft">{hit.library}</span>
+                  {hit.description && <span> {hit.description}</span>}
                 </span>
               </span>
             </button>

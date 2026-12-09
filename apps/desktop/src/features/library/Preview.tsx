@@ -57,11 +57,12 @@ function paintOf(role: string, kind: PreviewKind, item: ViewItem): Paint {
     if (role === 'text') return 'label';
     return 'body';
   }
+  // Footprint texts are placeholders such as `REF**` or `${REFERENCE}`.
+  if (item.type === 'text') return 'skip';
   if (item.type === 'pad' || /\.Cu$/.test(role)) return 'copper';
   if (/\.SilkS$/.test(role)) return 'silk';
   if (/\.CrtYd$/.test(role)) return 'courtyard';
-  // Text on the fabrication layer is a placeholder such as `${REFERENCE}`.
-  if (/\.Fab$/.test(role)) return item.type === 'text' ? 'skip' : 'fab';
+  if (/\.Fab$/.test(role)) return 'fab';
   return 'skip';
 }
 
@@ -275,6 +276,55 @@ function Pad({ item }: { item: Extract<ViewItem, { type: 'pad' }> }) {
   );
 }
 
+/** Box around what is drawn, with stroke widths. */
+export function drawnBBox(items: ViewItem[]): View['bbox'] {
+  const b: View['bbox'] = [Infinity, Infinity, -Infinity, -Infinity];
+  const add = (x: number, y: number, rx = 0, ry = rx) => {
+    b[0] = Math.min(b[0], x - rx);
+    b[1] = Math.min(b[1], y - ry);
+    b[2] = Math.max(b[2], x + rx);
+    b[3] = Math.max(b[3], y + ry);
+  };
+  for (const it of items) {
+    switch (it.type) {
+      case 'line':
+      case 'rect':
+        add(it.a[0], it.a[1], it.width / 2);
+        add(it.b[0], it.b[1], it.width / 2);
+        break;
+      case 'circle':
+        add(it.center[0], it.center[1], it.radius + it.width / 2);
+        break;
+      case 'arc':
+        for (const p of [it.start, it.mid, it.end]) add(p[0], p[1], it.width / 2);
+        break;
+      case 'poly':
+        for (const p of it.points) add(p[0], p[1], it.width / 2);
+        break;
+      case 'pad': {
+        const r = (it.angle * Math.PI) / 180;
+        const c = Math.abs(Math.cos(r));
+        const sn = Math.abs(Math.sin(r));
+        add(
+          it.at[0],
+          it.at[1],
+          (it.size[0] * c + it.size[1] * sn) / 2,
+          (it.size[0] * sn + it.size[1] * c) / 2,
+        );
+        break;
+      }
+      case 'pin':
+        add(it.a[0], it.a[1]);
+        add(it.b[0], it.b[1]);
+        break;
+      case 'text':
+        add(it.at[0], it.at[1]);
+        break;
+    }
+  }
+  return b.every(Number.isFinite) ? b : [0, 0, 0, 0];
+}
+
 const isEmpty = (v: View) => v.items.length === 0 || v.bbox.every((n) => n === 0);
 
 /** Draws a symbol on a schematic sheet or a footprint on a bare board. */
@@ -307,7 +357,7 @@ export function Preview({
   return (
     <svg
       data-testid={testId}
-      viewBox={viewBox(view.bbox)}
+      viewBox={viewBox(kind === 'footprint' ? drawnBBox(items.map((x) => x.item)) : view.bbox)}
       className={className}
       role="img"
       aria-label={t(kind === 'symbol' ? 'library.card.symbol' : 'library.card.footprint')}

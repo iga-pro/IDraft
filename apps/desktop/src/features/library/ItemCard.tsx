@@ -32,7 +32,7 @@ function Tile({ label, children, board }: { label: string; children: ReactNode; 
   return (
     <figure className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-line">
       <div
-        className={`relative flex h-56 items-center justify-center p-3 ${
+        className={`relative flex h-72 items-center justify-center p-3 ${
           board ? 'bg-pv-board' : 'pcb-grid bg-pv-paper'
         }`}
       >

@@ -12,9 +12,31 @@ describe('Preview', () => {
     // 10 % of the larger side on every edge.
     expect(viewBox([0, 0, 10, 4])).toBe('-1 -1 12 6');
     expect(viewBox([-2, -1, 2, 1])).toBe('-2.4 -1.4 4.8 2.8');
-    render(<Preview view={footprintDetails.view} kind="footprint" testId="pv" />);
-    const svg = screen.getByTestId('pv');
-    expect(svg.getAttribute('viewBox')).toBe(viewBox(footprintDetails.view.bbox));
+    render(<Preview view={symbolDetails().views[0].view} kind="symbol" testId="pv" />);
+    expect(screen.getByTestId('pv').getAttribute('viewBox')).toBe(viewBox([-1, -4, 1, 4]));
+  });
+
+  it('fits a footprint to what is drawn, without its placeholder texts', () => {
+    const view = {
+      bbox: [-1.48, -9, 1.48, 0.73] as [number, number, number, number],
+      items: [
+        ...footprintDetails.view.items,
+        {
+          type: 'text' as const,
+          at: [0, -8] as [number, number],
+          text: 'REF**',
+          size: 1,
+          angle: 0,
+          role: 'F.SilkS',
+        },
+      ],
+    };
+    const { container } = render(<Preview view={view} kind="footprint" testId="pv" />);
+    expect(container.textContent).not.toContain('REF**');
+    // Pads span x ±1.225, y ±0.475; the silk line sits at y -0.5 (width 0.12).
+    expect(screen.getByTestId('pv').getAttribute('viewBox')).toBe(
+      viewBox([-1.225, -0.56, 1.225, 0.475]),
+    );
   });
 
   it('draws pads as copper and silk lines as silk', () => {

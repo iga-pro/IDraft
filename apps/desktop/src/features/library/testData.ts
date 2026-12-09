@@ -6,7 +6,7 @@ export const partHit: SearchHit = {
   symbol_id: 'Device:R',
   footprint_id: 'Resistor_SMD:R_0603_1608Metric',
   value: '10k',
-  title: 'R',
+  title: 'R / R_0603_1608Metric',
   description: 'Resistor',
   library: 'Device',
   package: '0603',

@@ -44,7 +44,13 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
   [data-theme='dark'] {
+    /* Native controls (select lists, scroll bars) follow the theme. */
+    color-scheme: dark;
     --color-canvas: #0c1712;
     --color-surface: #12201a;
     --color-raised: #182a22;

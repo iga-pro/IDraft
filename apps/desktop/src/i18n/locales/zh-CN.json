@@ -247,6 +247,10 @@
     "export_svg": {
       "title": "导出 SVG",
       "description": "将一张图纸导出为 SVG 文件。"
+    },
+    "import_kicad_schematic": {
+      "title": "导入 KiCad 原理图",
+      "description": "将 KiCad 6–10 原理图及其所有图纸作为新项目打开；报告会列出未导入的内容。"
     }
   },
   "actions": {

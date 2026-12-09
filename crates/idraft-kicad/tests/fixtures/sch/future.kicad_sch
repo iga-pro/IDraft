@@ -1,0 +1,12 @@
+(kicad_sch
+	(version 20990101)
+	(generator "eeschema")
+	(generator_version "9.0")
+	(uuid "60000000-0000-0000-0000-000000000009")
+	(paper "A4")
+	(lib_symbols
+	)
+	(wire (pts (xy 0 0) (xy 10 0)) (stroke (width 0) (type default)) (uuid "90000000-0000-0000-0000-000000000000"))
+	(frobnicate 1)
+	(frobnicate 2)
+)

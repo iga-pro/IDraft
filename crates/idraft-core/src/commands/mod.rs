@@ -4,6 +4,7 @@ mod agent;
 mod erc;
 mod export;
 mod history;
+mod import;
 mod library;
 mod project;
 mod sch;
@@ -30,6 +31,7 @@ pub(crate) fn register_builtins(r: &mut Registry) {
     view::register(r);
     export::register(r);
     sch_wire::register(r);
+    import::register(r);
 }
 
 /// Parameters of commands that take none.

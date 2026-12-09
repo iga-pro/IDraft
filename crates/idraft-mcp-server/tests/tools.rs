@@ -104,6 +104,10 @@ async fn every_tool_callable() {
     let file = dir.path().join("board.idraft");
     let file = file.to_string_lossy();
     let calls = [
+        (
+            "import_kicad_schematic",
+            json!({"path": concat!(env!("CARGO_MANIFEST_DIR"), "/../idraft-kicad/tests/fixtures/sch/root.kicad_sch")}),
+        ),
         ("project_new", json!({"name": "Board"})),
         ("project_info", json!({})),
         ("project_set_name", json!({"name": "Agent board"})),

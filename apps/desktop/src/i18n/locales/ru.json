@@ -247,6 +247,10 @@
     "export_svg": {
       "title": "Экспорт в SVG",
       "description": "Один лист в файл SVG."
+    },
+    "import_kicad_schematic": {
+      "title": "Импорт схемы KiCad",
+      "description": "Открыть схему KiCad 6–10 со всеми листами как новый проект; отчёт покажет, что не перенеслось."
     }
   },
   "actions": {

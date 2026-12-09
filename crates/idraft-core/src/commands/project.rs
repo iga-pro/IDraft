@@ -43,7 +43,7 @@ pub struct SetNameParams {
     pub name: String,
 }
 
-fn refuse_if_transaction_open(ctx: &Ctx) -> Result<(), CoreError> {
+pub(super) fn refuse_if_transaction_open(ctx: &Ctx) -> Result<(), CoreError> {
     if ctx.session.history.transaction_open() {
         return Err(CoreError::new(
             ErrorCode::TransactionOpen,
@@ -55,7 +55,7 @@ fn refuse_if_transaction_open(ctx: &Ctx) -> Result<(), CoreError> {
 
 /// An agent cannot answer "save changes?", so it may not throw away the
 /// person's unsaved work.
-fn refuse_agent_discarding_work(ctx: &Ctx) -> Result<(), CoreError> {
+pub(super) fn refuse_agent_discarding_work(ctx: &Ctx) -> Result<(), CoreError> {
     let dirty = ctx.session.doc.is_some() && ctx.session.history.is_dirty();
     if dirty && matches!(ctx.origin(), Origin::Agent { .. }) {
         return Err(CoreError::new(

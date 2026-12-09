@@ -247,6 +247,10 @@
     "export_svg": {
       "title": "Export SVG",
       "description": "Write one sheet to an SVG file."
+    },
+    "import_kicad_schematic": {
+      "title": "Import KiCad schematic",
+      "description": "Open a KiCad 6–10 schematic with all its sheets as a new project; the report lists what was left out."
     }
   },
   "actions": {

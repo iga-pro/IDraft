@@ -28,7 +28,11 @@ async function runInPalette(commandId: string, params: Record<string, string> = 
     for (const [name, value] of Object.entries(params)) await byId(`param-${name}`).setValue(value);
     await byId('palette-run').click();
   }
-  await byId('palette').waitForExist({ reverse: true });
+  // The palette can be removed while the driver looks it up, which WebKit
+  // reports as a stale element; that also means it is closing, so ask again.
+  await browser.waitUntil(() => byId('palette').isExisting().then((e) => !e, () => false), {
+    timeoutMsg: 'command palette did not close',
+  });
 }
 
 describe('IDraft desktop', () => {

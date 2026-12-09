@@ -17,6 +17,14 @@ pub const STATE_URI: &str = "idraft://project/state";
 pub const GUIDE_URI: &str = "idraft://docs/getting-started-for-agents";
 const GUIDE: &str = include_str!("../../../docs/agents/getting-started.md");
 
+/// What the server tells agents on connect (also used by `idraft-mcp`).
+pub fn instructions() -> String {
+    format!(
+        "IDraft designs printed circuit boards. Every tool is an IDraft command; \
+         each call is one undo step the person can see and undo. Read {GUIDE_URI} first."
+    )
+}
+
 /// Agent name used when a client does not say who it is.
 pub const UNNAMED_AGENT: &str = "agent";
 
@@ -49,10 +57,7 @@ impl ServerHandler for IdraftServer {
                 .build(),
         )
         .with_server_info(Implementation::new("idraft", env!("CARGO_PKG_VERSION")))
-        .with_instructions(format!(
-            "IDraft designs printed circuit boards. Every tool is an IDraft command; \
-             each call is one undo step the person can see and undo. Read {GUIDE_URI} first."
-        ))
+        .with_instructions(instructions())
     }
 
     async fn list_tools(

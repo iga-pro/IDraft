@@ -236,3 +236,41 @@ async fn stdio_restarts_headless_that_exited_while_idle() {
     assert_ne!(r.is_error, Some(true), "{r:?}");
     let _ = client.cancel().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn stdio_follows_a_new_token_and_port() {
+    let port = free_port();
+    let dir = data_dir(port);
+    let client = connect(
+        &dir,
+        &[
+            ("IDRAFT_BIN", idraft().to_str().unwrap()),
+            ("IDRAFT_MCP_IDLE_EXIT", "2"),
+        ],
+    )
+    .await;
+    client.list_all_tools().await.unwrap();
+    assert!(
+        wait_until(Duration::from_secs(15), || !listening(port)),
+        "headless IDraft exits once idle"
+    );
+    // The person makes a new token and picks another port in Settings.
+    let new_port = free_port();
+    McpConfig {
+        enabled: true,
+        port: new_port,
+        token: McpConfig::new_token(),
+    }
+    .save(dir.path())
+    .unwrap();
+    let r = client
+        .call_tool(
+            CallToolRequestParams::new("project_new")
+                .with_arguments(json!({"name": "New token"}).as_object().unwrap().clone()),
+        )
+        .await
+        .expect("the bridge reads the new settings");
+    assert_ne!(r.is_error, Some(true), "{r:?}");
+    assert!(listening(new_port), "IDraft was started on the new port");
+    let _ = client.cancel().await;
+}

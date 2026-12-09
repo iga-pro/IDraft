@@ -35,7 +35,7 @@ pub fn run() -> i32 {
             return 1;
         }
     };
-    match runtime.block_on(bridge::run(cfg)) {
+    match runtime.block_on(bridge::run(dir, cfg)) {
         Ok(()) => 0,
         Err(e) => {
             eprintln!("idraft-mcp: {e}");

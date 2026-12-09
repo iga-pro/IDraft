@@ -1,5 +1,6 @@
 //! Serves MCP on stdio and forwards every request to IDraft over HTTP.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
 use idraft_mcp_server::{McpConfig, UNNAMED_AGENT, instructions};
@@ -63,16 +64,31 @@ pub async fn check(cfg: &McpConfig) -> Result<(), String> {
 }
 
 pub struct Bridge {
-    cfg: McpConfig,
+    /// The app data folder holding `mcp.json`.
+    dir: PathBuf,
+    /// The settings last read from `mcp.json`.
+    cfg: std::sync::Mutex<McpConfig>,
     upstream: Mutex<Option<Upstream>>,
 }
 
 impl Bridge {
-    pub fn new(cfg: McpConfig) -> Self {
+    pub fn new(dir: PathBuf, cfg: McpConfig) -> Self {
         Self {
-            cfg,
+            dir,
+            cfg: std::sync::Mutex::new(cfg),
             upstream: Mutex::new(None),
         }
+    }
+
+    /// Re-reads `mcp.json`: the person may have made a new token or picked
+    /// another port while this bridge was running. Keeps the last settings
+    /// if the file cannot be read.
+    fn current_cfg(&self) -> McpConfig {
+        let mut cfg = self.cfg.lock().expect("settings lock");
+        if let Ok(fresh) = McpConfig::load_or_create(&self.dir) {
+            *cfg = fresh;
+        }
+        cfg.clone()
     }
 
     /// Runs `f` on the upstream client, connecting as the stdio client's
@@ -97,10 +113,11 @@ impl Bridge {
             let peer = {
                 let mut slot = self.upstream.lock().await;
                 if slot.is_none() {
+                    let cfg = self.current_cfg();
                     if retried {
-                        check(&self.cfg).await.map_err(unreachable)?;
+                        check(&cfg).await.map_err(unreachable)?;
                     }
-                    *slot = Some(connect(&self.cfg, &name).await.map_err(unreachable)?);
+                    *slot = Some(connect(&cfg, &name).await.map_err(unreachable)?);
                 }
                 slot.as_ref().expect("connected above").peer().clone()
             };
@@ -184,9 +201,9 @@ impl ServerHandler for Bridge {
 }
 
 /// Checks IDraft, then serves stdio until the agent closes it.
-pub async fn run(cfg: McpConfig) -> Result<(), String> {
+pub async fn run(dir: PathBuf, cfg: McpConfig) -> Result<(), String> {
     check(&cfg).await?;
-    let service = Bridge::new(cfg)
+    let service = Bridge::new(dir, cfg)
         .serve(rmcp::transport::stdio())
         .await
         .map_err(|e| e.to_string())?;

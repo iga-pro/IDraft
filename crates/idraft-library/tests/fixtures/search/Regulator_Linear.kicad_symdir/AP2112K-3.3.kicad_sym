@@ -1,0 +1,25 @@
+(kicad_symbol_lib
+	(version 20251024)
+	(generator "idraft_test")
+	(symbol "AP2112K-3.3"
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "U" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "AP2112K-3.3" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-5" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "~" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Description" "600mA low dropout linear regulator with enable pin, 3.3V fixed positive output, SOT-23-5" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "ki_keywords" "linear regulator ldo fixed positive" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "ki_fp_filters" "SOT?23?5*" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(symbol "AP2112K-3.3_0_1"
+			(rectangle (start -2.54 -2.54) (end 2.54 2.54) (stroke (width 0.254) (type default)) (fill (type background)))
+		)
+		(symbol "AP2112K-3.3_1_1"
+			(pin passive line (at -5.08 5.08 0) (length 2.54) (name "P1" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+			(pin passive line (at 5.08 2.54 180) (length 2.54) (name "P2" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+			(pin passive line (at -5.08 0.0 0) (length 2.54) (name "P3" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+			(pin passive line (at 5.08 -2.54 180) (length 2.54) (name "P4" (effects (font (size 1.27 1.27)))) (number "4" (effects (font (size 1.27 1.27)))))
+			(pin passive line (at -5.08 -5.08 0) (length 2.54) (name "P5" (effects (font (size 1.27 1.27)))) (number "5" (effects (font (size 1.27 1.27)))))
+		)
+	)
+)

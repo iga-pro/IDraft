@@ -1,0 +1,23 @@
+(kicad_symbol_lib
+	(version 20251024)
+	(generator "idraft_test")
+	(symbol "MMBT3904"
+		(in_bom yes)
+		(on_board yes)
+		(property "Reference" "Q" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "MMBT3904" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Datasheet" "~" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "Description" "NPN transistor, small signal transistor, SOT-23" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "ki_keywords" "NPN transistor bjt transistor" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "ki_fp_filters" "SOT?23*" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(symbol "MMBT3904_0_1"
+			(rectangle (start -2.54 -2.54) (end 2.54 2.54) (stroke (width 0.254) (type default)) (fill (type background)))
+		)
+		(symbol "MMBT3904_1_1"
+			(pin passive line (at -5.08 2.54 0) (length 2.54) (name "P1" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+			(pin passive line (at 5.08 0.0 180) (length 2.54) (name "P2" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+			(pin passive line (at -5.08 -2.54 0) (length 2.54) (name "P3" (effects (font (size 1.27 1.27)))) (number "3" (effects (font (size 1.27 1.27)))))
+		)
+	)
+)

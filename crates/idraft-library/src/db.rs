@@ -66,6 +66,7 @@ CREATE TABLE footprints(
 );
 CREATE INDEX footprints_source ON footprints(source_id);
 CREATE INDEX footprints_name ON footprints(name COLLATE NOCASE);
+CREATE INDEX footprints_package ON footprints(package);
 CREATE TABLE params(
     item_id TEXT NOT NULL,
     unit TEXT NOT NULL,

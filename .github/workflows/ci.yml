@@ -87,6 +87,10 @@ jobs:
           ./target/debug/idraft --version
           ./target/debug/idraft --selftest
 
+      - name: MCP Inspector check
+        if: runner.os == 'Linux'
+        run: ./scripts/mcp-inspector-check.sh target/debug/idraft
+
       - name: Install tauri-driver
         if: runner.os == 'Linux'
         uses: taiki-e/install-action@v2

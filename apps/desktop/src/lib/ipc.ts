@@ -18,6 +18,9 @@ export const ERROR_CODES = [
   'busy',
   'transaction_aborted',
   'unsaved_changes',
+  'no_libraries',
+  'network',
+  'library_unavailable',
   'unexpected',
 ] as const;
 
@@ -28,7 +31,7 @@ export interface CoreError {
   message: string;
 }
 
-export type CommandKind = 'mutating' | 'query' | 'history' | 'file';
+export type CommandKind = 'mutating' | 'query' | 'history' | 'file' | 'library' | 'library_query';
 
 export interface CommandInfo {
   id: string;
@@ -244,4 +247,208 @@ export function updateCheck(): Promise<UpdateInfo | null> {
 /** Rejects with a code translated as `update.errors.<code>`. */
 export function updateInstall(): Promise<void> {
   return invoke('update_install');
+}
+
+// ---- Component libraries (mirrors `idraft_core::library`) ----
+
+export type SourceKind = 'official' | 'kicad_install' | 'folder';
+export type SourceState = 'ready' | 'indexing' | 'missing' | 'failed';
+
+export interface SourceInfo {
+  id: number;
+  kind: SourceKind;
+  label: string;
+  path: string | null;
+  version: string | null;
+  symbols: number;
+  footprints: number;
+  state: SourceState;
+  /** A newer official version, for the official source only. */
+  update_available: string | null;
+  /** License text shipped with the library, if any. */
+  license: string | null;
+}
+
+export type JobKind = 'install_official' | 'add_folder' | 'refresh' | 'fetch_model';
+export type JobState = 'queued' | 'running' | 'done' | 'failed';
+
+export interface SkippedFile {
+  path: string;
+  error: string;
+}
+
+export interface JobStatus {
+  id: number;
+  kind: JobKind;
+  state: JobState;
+  /** 0..1 */
+  progress: number;
+  message: string | null;
+  symbols: number;
+  footprints: number;
+  skipped: SkippedFile[];
+  error: string | null;
+}
+
+export interface LibraryOverview {
+  sources: SourceInfo[];
+  jobs: JobStatus[];
+  detected_kicad: string[];
+  models_dir: string;
+}
+
+export type ItemKind = 'part' | 'symbol' | 'footprint';
+
+export interface SearchRequest {
+  query: string;
+  kind?: ItemKind;
+  library?: string;
+  package?: string;
+  limit?: number;
+  offset?: number;
+}
+
+export interface SearchHit {
+  kind: ItemKind;
+  symbol_id: string | null;
+  footprint_id: string | null;
+  value: string | null;
+  title: string;
+  description: string;
+  library: string;
+  package: string | null;
+  params: string[];
+}
+
+export interface ParsedQueryInfo {
+  category: string | null;
+  value: string | null;
+  package: string | null;
+  text: string[];
+}
+
+export interface SearchResponse {
+  hits: SearchHit[];
+  total: number;
+  query: ParsedQueryInfo;
+}
+
+export type Fill = 'none' | 'outline' | 'background' | 'color';
+export type Pt = [number, number];
+
+/** Preview geometry: millimetres, y axis down. */
+export type ViewItem =
+  | { type: 'line'; a: Pt; b: Pt; width: number; role: string }
+  | { type: 'rect'; a: Pt; b: Pt; width: number; fill: Fill; role: string }
+  | { type: 'circle'; center: Pt; radius: number; width: number; fill: Fill; role: string }
+  | { type: 'arc'; start: Pt; mid: Pt; end: Pt; width: number; role: string }
+  | { type: 'poly'; points: Pt[]; width: number; fill: Fill; role: string }
+  | { type: 'text'; at: Pt; text: string; size: number; angle: number; role: string }
+  | {
+      type: 'pin';
+      a: Pt;
+      b: Pt;
+      number: string;
+      name: string;
+      number_visible: boolean;
+      name_visible: boolean;
+      role: string;
+    }
+  | {
+      type: 'pad';
+      at: Pt;
+      size: Pt;
+      angle: number;
+      shape: string;
+      number: string;
+      drill: number | null;
+      role: string;
+    };
+
+export interface View {
+  /** [min_x, min_y, max_x, max_y]; all zero when empty. */
+  bbox: [number, number, number, number];
+  items: ViewItem[];
+}
+
+export interface Property {
+  key: string;
+  value: string;
+  at: [number, number, number] | null;
+  hidden: boolean;
+}
+
+export interface SymbolPin {
+  electrical: string;
+  shape: string;
+  at: [number, number, number];
+  length: number;
+  name: string;
+  number: string;
+  hidden: boolean;
+}
+
+export interface SymbolUnit {
+  unit: number;
+  body_style: number;
+  pins: SymbolPin[];
+}
+
+export interface KicadSymbol {
+  name: string;
+  extends: string | null;
+  properties: Property[];
+  power: boolean;
+  units: SymbolUnit[];
+}
+
+export interface UnitView {
+  unit: number;
+  body_style: number;
+  view: View;
+}
+
+export interface SymbolDetails {
+  id: string;
+  library: string;
+  symbol: KicadSymbol;
+  views: UnitView[];
+}
+
+export interface FootprintPad {
+  number: string;
+  kind: string;
+  shape: string;
+}
+
+export interface KicadFootprint {
+  name: string;
+  description: string;
+  tags: string;
+  attributes: string[];
+  properties: Property[];
+  pads: FootprintPad[];
+}
+
+export type ModelState =
+  | { state: 'no_model' }
+  | { state: 'available'; path: string }
+  | { state: 'downloadable' }
+  | { state: 'not_in_library' };
+
+export interface FootprintDetails {
+  id: string;
+  library: string;
+  footprint: KicadFootprint;
+  view: View;
+  model: ModelState;
+}
+
+export interface ModelFetch {
+  path: string | null;
+  job_id: number | null;
+}
+
+export interface JobStarted {
+  job_id: number;
 }

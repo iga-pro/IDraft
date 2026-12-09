@@ -5,6 +5,7 @@ import { LANGUAGES } from '../../i18n/detect';
 import { useSettings } from '../../stores/settings';
 import { THEME_PREFS, type ThemePref } from '../../theme/theme';
 import { AgentsSection } from './AgentsSection';
+import { LibrariesSection } from './LibrariesSection';
 
 const themeKey: Record<ThemePref, string> = {
   system: 'settings.themeSystem',
@@ -80,6 +81,7 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose(): vo
           </div>
         </fieldset>
         <AgentsSection />
+        <LibrariesSection />
       </div>
     </Dialog>
   );

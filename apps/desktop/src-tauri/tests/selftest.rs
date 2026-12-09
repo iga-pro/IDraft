@@ -6,7 +6,13 @@ fn selftest_all_checks_pass() {
     let names: Vec<_> = results.iter().map(|r| r.name).collect();
     assert_eq!(
         names,
-        ["registry", "translations", "roundtrip", "self_hash"]
+        [
+            "registry",
+            "translations",
+            "roundtrip",
+            "libraries",
+            "self_hash"
+        ]
     );
     for r in &results {
         assert!(r.ok, "{} failed: {}", r.name, r.detail);

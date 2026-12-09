@@ -29,6 +29,21 @@ User interface (JavaScript/TypeScript)
   Lucide icons (lucide-react) ........................... ISC
   IBM Plex Sans and IBM Plex Mono fonts ................. SIL Open Font License 1.1
 
+Component libraries (Rust)
+  rusqlite .............................................. MIT
+  SQLite (bundled by rusqlite) .......................... Public Domain
+  flate2, tar ........................................... MIT OR Apache-2.0
+
+KiCad libraries
+  IDraft does not include the KiCad symbol, footprint or 3D model libraries.
+  When you choose "Download the official KiCad libraries" or a 3D model, they
+  are downloaded from https://gitlab.com/kicad/libraries to your computer.
+  They are made by the KiCad Library Team and contributors and shared under
+  the Creative Commons CC-BY-SA 4.0 License with an exception: designs that
+  use them (schematics, boards, manufacturing files) may be shared and used
+  under any terms. Full text:
+  https://gitlab.com/kicad/libraries/kicad-symbols/-/blob/10.0.8/LICENSE.md
+
 System libraries
   On Linux IDraft uses WebKitGTK and GTK (LGPL-2.1-or-later). The .deb and
   .rpm packages use the system's copies. The AppImage bundles them unmodified;

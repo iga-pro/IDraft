@@ -2,6 +2,27 @@
 
 [Русская версия](STATUS.ru.md) · Plan: [IDraft-prompt.md](IDraft-prompt.md) section 9
 
+## Stage 3: component libraries (done)
+
+**Done**
+- KiCad 6–10 symbols (`.kicad_sym`, including KiCad 10 `.kicad_symdir` folders) and footprints (`.kicad_mod` in `.pretty`) are read by the new crate `idraft-kicad`, with preview drawings for every unit and body style.
+- Library index in the new crate `idraft-library`: SQLite with full-text search, kept in the app data folder; a broken index is set aside and rebuilt.
+- Where parts come from (nothing is bundled): **Download the official KiCad libraries** (10.0.8 from GitLab, ≈24 MB, indexed straight from the archives), **Use the installed KiCad** when one is found, **Add a folder**. Folders are re-indexed at start when their files changed; a daily check offers newer 10.0.x official libraries.
+- Search by name, description, keywords and package, with parameters: «резистор 10к 0603», `4k7`, `0,1мкФ`, `3V3`, `SOT-23-5`, part names in Russian, English and Chinese. A query with a part, value and package returns a ready pair (symbol + footprint with the same number of pads + value).
+- 3D models are downloaded one at a time, when asked for, into the app data folder (they are shown from stage 8).
+- Ten `library_*` commands in the registry, so the palette and AI agents get them all: list, install official, add folder, refresh, remove, job status, search, symbol, footprint, fetch 3D model. They work without an open project and are not undo steps. `idraft --selftest` checks the libraries.
+- Window: **Libraries** in the side rail (works without a project): search with filters, a list that stays fast with thousands of results, a card with the symbol on a schematic sheet and the footprint on a small board side by side, properties, pins, datasheet link, 3D model button. Settings → Libraries: sources, counts, refresh, remove, add, license, 3D models folder. Job progress in the status bar.
+- Acceptance on the real KiCad 10.0.8 libraries (CI, Linux): 22 911 symbols and 15 468 footprints, none skipped; the reference board's parts (USB-C, LDO 3.3 V, ESP32-C3, LED 0603, button, resistor 10k 0603) in the top 5. Measured: indexing 10 s (limit 60 s), search p95 18 ms (limit 50 ms), index 95 MB (limit 200 MB).
+- KiCad library license and attribution in the empty state, in Settings and in `NOTICE`.
+
+**Not done yet / known issues**
+- Import and view only: editing symbols and footprints comes later, as agreed. KiCad 5 and other programs' formats are not read.
+- 3D models are downloaded but not shown until the 3D view (stage 8).
+- Online catalogs with prices and stock (LCSC/JLCPCB): stages 6–7, with the manufacturer profiles.
+- The library filter offers the libraries found by the current search, not every library.
+- Footprint previews leave out texts (KiCad's `REF**` placeholders).
+- The archives' SHA-256 is not pinned (GitLab builds them on the fly); their content is checked by the exact counts.
+
 ## Stage 2: MCP foundation (done)
 
 **Done**
@@ -45,5 +66,5 @@
 - Installers are not code-signed (Windows SmartScreen warning). The SHA-256 check is not a replacement for signing; see README.
 - The release workflow has not run yet. It runs for real on the first tag.
 
-## Next: stage 3, libraries
-KiCad symbol and footprint import (`.kicad_sym`, `.kicad_mod`), 3D models, search; library licenses in `NOTICE`.
+## Next: stage 4, schematic and ERC
+Schematic editor with parts from the libraries, nets and the electrical rules check; `view_screenshot_2d` for agents.

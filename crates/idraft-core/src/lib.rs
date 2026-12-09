@@ -8,6 +8,7 @@ pub mod engine;
 pub mod error;
 pub mod history;
 pub mod io;
+pub mod library;
 pub mod model;
 pub mod registry;
 

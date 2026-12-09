@@ -22,11 +22,14 @@ pub enum ErrorCode {
     Busy,
     TransactionAborted,
     UnsavedChanges,
+    NoLibraries,
+    Network,
+    LibraryUnavailable,
 }
 
 impl ErrorCode {
     /// Every code, for translation checks and documentation.
-    pub const ALL: [ErrorCode; 15] = [
+    pub const ALL: [ErrorCode; 18] = [
         ErrorCode::UnknownCommand,
         ErrorCode::InvalidParams,
         ErrorCode::NoProject,
@@ -42,6 +45,9 @@ impl ErrorCode {
         ErrorCode::Busy,
         ErrorCode::TransactionAborted,
         ErrorCode::UnsavedChanges,
+        ErrorCode::NoLibraries,
+        ErrorCode::Network,
+        ErrorCode::LibraryUnavailable,
     ];
 
     /// The wire name, identical to the serde representation.
@@ -62,6 +68,9 @@ impl ErrorCode {
             ErrorCode::Busy => "busy",
             ErrorCode::TransactionAborted => "transaction_aborted",
             ErrorCode::UnsavedChanges => "unsaved_changes",
+            ErrorCode::NoLibraries => "no_libraries",
+            ErrorCode::Network => "network",
+            ErrorCode::LibraryUnavailable => "library_unavailable",
         }
     }
 }
@@ -106,14 +115,17 @@ mod tests {
                 | ErrorCode::NotFound
                 | ErrorCode::Busy
                 | ErrorCode::TransactionAborted
-                | ErrorCode::UnsavedChanges => {}
+                | ErrorCode::UnsavedChanges
+                | ErrorCode::NoLibraries
+                | ErrorCode::Network
+                | ErrorCode::LibraryUnavailable => {}
             }
         }
         let mut names: Vec<_> = ErrorCode::ALL.iter().map(|c| c.as_str()).collect();
-        assert_eq!(names.len(), 15);
+        assert_eq!(names.len(), 18);
         names.sort();
         names.dedup();
-        assert_eq!(names.len(), 15);
+        assert_eq!(names.len(), 18);
         for c in ErrorCode::ALL {
             assert_eq!(serde_json::to_value(c).unwrap(), c.as_str());
         }

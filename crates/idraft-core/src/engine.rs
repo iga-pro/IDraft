@@ -1,6 +1,7 @@
 //! The engine: owns the open project and executes registered commands.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -8,6 +9,7 @@ use serde_json::Value;
 
 use crate::error::{CoreError, ErrorCode};
 use crate::history::{History, HistorySnapshot, Origin};
+use crate::library::LibraryApi;
 use crate::model::{Change, Direction, Document, FORMAT_VERSION, Recorder, Target};
 use crate::registry::Registry;
 
@@ -90,9 +92,21 @@ pub struct Ctx<'a> {
     pub(crate) changes: Vec<Change>,
     /// Targets touched by non-recorded operations (undo, redo, rollback).
     pub(crate) touched: Vec<Target>,
+    pub(crate) library: Option<&'a Arc<dyn LibraryApi>>,
 }
 
 impl Ctx<'_> {
+    /// The component library service (`library_unavailable` when this
+    /// engine runs without one).
+    pub fn library(&self) -> Result<&dyn LibraryApi, CoreError> {
+        self.library.map(|l| l.as_ref()).ok_or_else(|| {
+            CoreError::new(
+                ErrorCode::LibraryUnavailable,
+                "component libraries are not available in this mode",
+            )
+        })
+    }
+
     pub fn origin(&self) -> &Origin {
         self.origin
     }
@@ -128,6 +142,7 @@ pub struct Engine {
     /// An agent whose transaction was aborted by someone else; its next
     /// command is refused once with `transaction_aborted`.
     aborted: Option<Origin>,
+    library: Option<Arc<dyn LibraryApi>>,
 }
 
 impl Default for Engine {
@@ -145,7 +160,14 @@ impl Engine {
             registry,
             session: Session::default(),
             aborted: None,
+            library: None,
         }
+    }
+
+    /// Gives library commands their service.
+    pub fn with_library(mut self, library: Arc<dyn LibraryApi>) -> Self {
+        self.library = Some(library);
+        self
     }
 
     pub fn commands(&self) -> Vec<CommandInfo> {
@@ -162,7 +184,8 @@ impl Engine {
             CoreError::new(ErrorCode::UnknownCommand, format!("unknown command `{id}`"))
         })?;
         let info = cmd.info();
-        if self.aborted.as_ref() == Some(&origin) {
+        let library_kind = matches!(info.kind, CommandKind::Library | CommandKind::LibraryQuery);
+        if !library_kind && self.aborted.as_ref() == Some(&origin) {
             self.aborted = None;
             return Err(CoreError::new(
                 ErrorCode::TransactionAborted,
@@ -171,6 +194,7 @@ impl Engine {
         }
         if let Some(owner) = self.session.history.open_origin()
             && *owner != origin
+            && !library_kind
         {
             return Err(busy(owner));
         }
@@ -189,6 +213,7 @@ impl Engine {
             origin: &origin,
             changes: Vec::new(),
             touched: Vec::new(),
+            library: self.library.as_ref(),
         };
         match cmd.run(&mut ctx, params) {
             Ok(result) => {

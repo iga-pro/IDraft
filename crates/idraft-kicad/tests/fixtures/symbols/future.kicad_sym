@@ -1,0 +1,14 @@
+(kicad_symbol_lib
+	(version 20991231)
+	(generator "idraft_test")
+	(symbol "X"
+		(hologram (depth 3))
+		(property "Reference" "X" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(symbol "X_1_1"
+			(sparkle (at 0 0))
+			(pin passive line (at 0 0 0) (length 2.54)
+				(name "A" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27)))))
+		)
+	)
+)

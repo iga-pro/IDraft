@@ -1,0 +1,28 @@
+[package]
+name = "idraft-library"
+description = "Component libraries for IDraft: KiCad import, search index, downloads"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+idraft-kicad = { path = "../idraft-kicad" }
+idraft-core = { path = "../idraft-core" }
+rusqlite.workspace = true
+sha2.workspace = true
+flate2.workspace = true
+tar = "0.4"
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "platform-verifier"] }
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+flate2.workspace = true
+tar = "0.4"
+tempfile.workspace = true
+rusqlite.workspace = true
+sha2.workspace = true

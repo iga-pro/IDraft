@@ -51,6 +51,46 @@
     "agent_changes_revert": {
       "title": "撤回智能体的更改",
       "description": "将 AI 智能体的所有更改作为一个可撤销的步骤恢复原状。"
+    },
+    "library_list": {
+      "title": "库来源",
+      "description": "列出库来源、其中的元件数量和正在运行的任务。"
+    },
+    "library_install_official": {
+      "title": "下载 KiCad 官方库",
+      "description": "下载 KiCad 官方符号和封装（约 24 MB）并建立索引。"
+    },
+    "library_add_folder": {
+      "title": "添加库文件夹…",
+      "description": "为包含 KiCad 符号和封装的文件夹建立索引。"
+    },
+    "library_refresh": {
+      "title": "刷新库",
+      "description": "重新索引有变化的库文件夹。"
+    },
+    "library_remove": {
+      "title": "移除库来源",
+      "description": "从索引中移除来源；磁盘上的文件保留。"
+    },
+    "library_job": {
+      "title": "库任务状态",
+      "description": "显示库下载或索引任务的进度。"
+    },
+    "library_search": {
+      "title": "搜索元件",
+      "description": "按名称、数值或封装查找符号和封装。"
+    },
+    "library_get_symbol": {
+      "title": "查看符号",
+      "description": "查看符号及其引脚和图形。"
+    },
+    "library_get_footprint": {
+      "title": "查看封装",
+      "description": "查看封装及其焊盘和图形。"
+    },
+    "library_fetch_model": {
+      "title": "下载 3D 模型",
+      "description": "下载封装的 3D 模型。"
     }
   },
   "actions": {
@@ -121,6 +161,33 @@
       "newToken": "生成新令牌",
       "newTokenWarning": "使用当前令牌的智能体将被断开。Claude Desktop 和 Codex 会自动重新连接；其他客户端请在“连接 AI”中重新复制设置。",
       "newTokenYes": "生成新令牌"
+    },
+    "libraries": {
+      "title": "元件库",
+      "empty": "还没有元件库。",
+      "counts": "符号 {{symbols}} 个，封装 {{footprints}} 个",
+      "kind": {
+        "official": "KiCad 官方元件库",
+        "kicad_install": "已安装的 KiCad",
+        "folder": "文件夹"
+      },
+      "state": {
+        "indexing": "正在建立索引…",
+        "missing": "找不到文件夹",
+        "failed": "索引失败"
+      },
+      "update": "更新到 {{version}}",
+      "refresh": "检查更改",
+      "remove": "移除",
+      "removeQuestion": "移除“{{label}}”？磁盘上的文件保持不变。",
+      "removeConfirm": "移除",
+      "removeCancel": "保留",
+      "addFolder": "添加文件夹…",
+      "installOfficial": "下载 KiCad 官方元件库",
+      "useKicad": "使用 {{path}} 中的 KiCad",
+      "modelsDir": "3D 模型保存在 {{path}}",
+      "license": "KiCad 元件库许可协议",
+      "skipped": "上次导入跳过的文件：{{count}}"
     }
   },
   "languages": {
@@ -147,6 +214,9 @@
     "busy": "其他人正在执行一个步骤，请稍后再试。",
     "transaction_aborted": "该步骤已被中断并撤回，请重新开始。",
     "unsaved_changes": "项目有未保存的更改，请先保存。",
+    "no_libraries": "还没有库。请下载 KiCad 官方库或添加文件夹。",
+    "network": "下载失败。请检查网络连接后重试。",
+    "library_unavailable": "此模式下无法使用库。",
     "unexpected": "出现了问题。"
   },
   "palette": {
@@ -167,7 +237,18 @@
     "name": "名称",
     "path": "文件",
     "label": "步骤名称",
-    "include_conflicts": "同时撤回我在智能体之后修改的内容"
+    "include_conflicts": "同时撤回我在智能体之后修改的内容",
+    "version": "版本",
+    "source_id": "来源",
+    "job_id": "任务",
+    "query": "搜索",
+    "kind": "类型",
+    "library": "库",
+    "package": "封装",
+    "limit": "每页结果数",
+    "offset": "跳过结果数",
+    "id": "标识",
+    "footprint_id": "封装"
   },
   "help": {
     "menu": "帮助",
@@ -289,5 +370,72 @@
       "unsupported": "请手动把这些设置复制到 {{name}}。"
     },
     "paletteDescription": "适用于 Claude Code、Claude Desktop、Cursor、Gemini CLI 和 Codex CLI 的设置。"
+  },
+  "library": {
+    "rail": {
+      "project": "项目",
+      "library": "元件库"
+    },
+    "searchPlaceholder": "名称、数值和封装：电阻 10k 0603",
+    "searchLabel": "搜索元件库",
+    "kindAll": "全部",
+    "kindPart": "元件",
+    "kindSymbol": "符号",
+    "kindFootprint": "封装",
+    "allLibraries": "所有库",
+    "kind": {
+      "part": "元件",
+      "symbol": "符号",
+      "footprint": "封装"
+    },
+    "found": "找到：{{count}}",
+    "noResults": "没有与“{{query}}”匹配的结果。",
+    "noResultsHint": "试着减少关键词，或只输入封装，例如 0603 或 SOT-23。",
+    "startTitle": "查找元件",
+    "startBody": "输入名称、数值和封装。IDraft 会为符号配上合适的封装。",
+    "example1": "电阻 10k 0603",
+    "emptyTitle": "还没有元件库",
+    "emptyBody": "IDraft 使用 KiCad 元件库：原理图用符号，PCB 用封装。软件不自带元件库，请选择来源。",
+    "installOfficial": "下载 KiCad 官方元件库（约 24 MB）",
+    "useKicad": "使用已安装的 KiCad：{{path}}",
+    "addFolder": "添加文件夹…",
+    "licenseLine": "KiCad 元件库采用 CC-BY-SA 4.0 许可，并附有例外条款：用它们设计的电路板可自由使用。",
+    "licenseLink": "许可协议",
+    "card": {
+      "symbol": "符号",
+      "footprint": "封装",
+      "unit": "部件 {{unit}}",
+      "alternate": "替代图形",
+      "properties": "属性",
+      "pins": "引脚",
+      "pinNumber": "编号",
+      "pinName": "名称",
+      "pinType": "类型",
+      "pads": "焊盘：{{count}}",
+      "smd": "表面贴装",
+      "tht": "通孔",
+      "datasheet": "数据手册",
+      "noFootprint": "此符号还没有封装。",
+      "noSymbol": "单独的封装，没有符号。",
+      "select": "选择一个结果，查看其符号和封装。",
+      "loading": "正在加载…",
+      "modelFetch": "下载 3D 模型",
+      "modelFetching": "正在下载 3D 模型…",
+      "modelAvailable": "3D 模型：{{path}}",
+      "modelNone": "此封装没有 3D 模型。",
+      "modelNotInLibrary": "此库中没有该 3D 模型。",
+      "noPreview": "无图形"
+    },
+    "job": {
+      "install_official": "正在下载 KiCad 元件库",
+      "add_folder": "正在建立索引",
+      "refresh": "正在检查更改",
+      "fetch_model": "正在下载 3D 模型",
+      "label": "元件库：{{what}} {{percent}} %",
+      "queued": "元件库：排队中",
+      "more": "+{{count}}"
+    },
+    "jobDone": "元件库已就绪：符号 {{symbols}} 个，封装 {{footprints}} 个，跳过文件 {{skipped}} 个。",
+    "jobFailed": "元件库任务失败。"
   }
 }

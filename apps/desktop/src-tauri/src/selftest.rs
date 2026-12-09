@@ -22,6 +22,7 @@ pub fn run() -> Vec<CheckResult> {
         check("registry", registry),
         check("translations", translations),
         check("roundtrip", roundtrip),
+        check("libraries", libraries),
         check("self_hash", self_hash),
     ]
 }
@@ -125,6 +126,56 @@ fn roundtrip() -> Result<String, String> {
     }
     Ok("new → rename → undo → redo → save → open".into())
 }
+
+/// Indexes a one-symbol library and finds it: SQLite, FTS5 and the job
+/// thread work in this build.
+fn libraries() -> Result<String, String> {
+    let dir = tempfile::tempdir().map_err(|e| format!("temp dir: {e}"))?;
+    let folder = dir.path().join("Selftest.kicad_symdir");
+    std::fs::create_dir_all(&folder).map_err(|e| format!("temp dir: {e}"))?;
+    std::fs::write(folder.join("R.kicad_sym"), SELFTEST_SYMBOL)
+        .map_err(|e| format!("temp dir: {e}"))?;
+    let mut e = crate::libraries::engine_with_library(&dir.path().join("data"));
+    let mut run = |id: &str, p: Value| {
+        e.execute(id, p, Origin::Human)
+            .map(|o| o.result)
+            .map_err(|err| format!("{id}: {err}"))
+    };
+    let job = run("library_add_folder", json!({ "path": dir.path() }))?["job_id"].clone();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    loop {
+        let status = run("library_job", json!({ "job_id": job }))?;
+        match status["state"].as_str() {
+            Some("done") => break,
+            Some("failed") => return Err(format!("indexing failed: {}", status["error"])),
+            _ if std::time::Instant::now() > deadline => {
+                return Err("indexing did not finish".into());
+            }
+            _ => std::thread::sleep(std::time::Duration::from_millis(20)),
+        }
+    }
+    let found = run("library_search", json!({ "query": "resistor" }))?;
+    if found["hits"][0]["symbol_id"] != "Selftest:R" {
+        return Err(format!("search found {}", found["hits"]));
+    }
+    run("library_get_symbol", json!({ "id": "Selftest:R" }))?;
+    Ok("add folder → index → search → symbol".into())
+}
+
+const SELFTEST_SYMBOL: &str = r#"(kicad_symbol_lib
+	(version 20251024)
+	(generator "idraft_selftest")
+	(symbol "R"
+		(property "Reference" "R" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(property "Description" "Resistor" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(property "ki_keywords" "R res resistor" (at 0 0 0) (hide yes) (effects (font (size 1.27 1.27))))
+		(symbol "R_1_1"
+			(pin passive line (at 0 3.81 270) (length 1.27) (name "~" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+			(pin passive line (at 0 -3.81 90) (length 1.27) (name "~" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+		)
+	)
+)
+"#;
 
 fn self_hash() -> Result<String, String> {
     let target = idraft_integrity::self_target(crate::platform::bundle_package())

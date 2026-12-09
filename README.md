@@ -6,11 +6,13 @@
 circuit boards. AI agents do most of the work through a local MCP server;
 people watch, edit and approve.
 
-> **Status: stage 2 of 11, AI agents connect.** You can create, rename,
-> save and open projects and undo any step, and AI agents (Claude Code,
-> Claude Desktop, Cursor, Gemini CLI, Codex CLI and any other MCP client) can
-> do the same through the local MCP server while you watch. Schematic, board
-> and 3D come in the next stages. See [STATUS.md](STATUS.md).
+> **Status: stage 3 of 11, component libraries.** You can create, rename,
+> save and open projects and undo any step; AI agents (Claude Code, Claude
+> Desktop, Cursor, Gemini CLI, Codex CLI and any other MCP client) can do the
+> same through the local MCP server while you watch. The KiCad libraries
+> (23 000 symbols, 15 000 footprints) are a click away, with search that
+> understands «resistor 10k 0603». Schematic, board and 3D come in the next
+> stages. See [STATUS.md](STATUS.md).
 
 ## Screenshots
 
@@ -20,6 +22,8 @@ people watch, edit and approve.
 | ![Project view, Chinese](docs/screenshots/stage1/03-project-zh.png) | ![Support the project](docs/screenshots/stage1/04-donate-dark-ru.png) |
 | ![Warning: this copy is not genuine](docs/screenshots/stage1/05-integrity-warning-en.png) | ![Connect AI dialog](docs/screenshots/stage2/01-connect-dialog-en.png) |
 | ![Agent activity panel, dark theme, Russian](docs/screenshots/stage2/02-agent-panel-dark-ru.png) | ![An agent in the middle of a step](docs/screenshots/stage2/03-agent-busy-banner-en.png) |
+| ![Libraries: search for a 10k 0603 resistor](docs/screenshots/stage3/02-search-resistor-en.png) | ![Libraries: ESP32-C3, dark theme, Russian](docs/screenshots/stage3/03-esp32-dark-ru.png) |
+| ![Libraries: first visit](docs/screenshots/stage3/01-libraries-empty-en.png) | ![Settings, Libraries](docs/screenshots/stage3/04-settings-libraries-en.png) |
 
 ## Connect an AI agent
 

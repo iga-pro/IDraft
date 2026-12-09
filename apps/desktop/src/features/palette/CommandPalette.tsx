@@ -86,7 +86,8 @@ function PaletteBody({ onClose, uiActions }: { onClose(): void; uiActions: UiAct
     if (typeof path === 'string' && (entry.id === 'project_open' || entry.id === 'project_save')) {
       await settingsStore().getState().addRecent(path);
     }
-    if (entry.info.kind === 'query') setView({ kind: 'result', entry, result: r.value });
+    if (entry.info.kind === 'query' || entry.info.kind === 'library_query')
+      setView({ kind: 'result', entry, result: r.value });
     else onClose();
   };
 

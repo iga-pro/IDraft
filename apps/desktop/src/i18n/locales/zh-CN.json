@@ -51,6 +51,46 @@
     "agent_changes_revert": {
       "title": "撤回智能体的更改",
       "description": "将 AI 智能体的所有更改作为一个可撤销的步骤恢复原状。"
+    },
+    "library_list": {
+      "title": "库来源",
+      "description": "列出库来源、其中的元件数量和正在运行的任务。"
+    },
+    "library_install_official": {
+      "title": "下载 KiCad 官方库",
+      "description": "下载 KiCad 官方符号和封装（约 24 MB）并建立索引。"
+    },
+    "library_add_folder": {
+      "title": "添加库文件夹…",
+      "description": "为包含 KiCad 符号和封装的文件夹建立索引。"
+    },
+    "library_refresh": {
+      "title": "刷新库",
+      "description": "重新索引有变化的库文件夹。"
+    },
+    "library_remove": {
+      "title": "移除库来源",
+      "description": "从索引中移除来源；磁盘上的文件保留。"
+    },
+    "library_job": {
+      "title": "库任务状态",
+      "description": "显示库下载或索引任务的进度。"
+    },
+    "library_search": {
+      "title": "搜索元件",
+      "description": "按名称、数值或封装查找符号和封装。"
+    },
+    "library_get_symbol": {
+      "title": "查看符号",
+      "description": "查看符号及其引脚和图形。"
+    },
+    "library_get_footprint": {
+      "title": "查看封装",
+      "description": "查看封装及其焊盘和图形。"
+    },
+    "library_fetch_model": {
+      "title": "下载 3D 模型",
+      "description": "下载封装的 3D 模型。"
     }
   },
   "actions": {
@@ -147,6 +187,9 @@
     "busy": "其他人正在执行一个步骤，请稍后再试。",
     "transaction_aborted": "该步骤已被中断并撤回，请重新开始。",
     "unsaved_changes": "项目有未保存的更改，请先保存。",
+    "no_libraries": "还没有库。请下载 KiCad 官方库或添加文件夹。",
+    "network": "下载失败。请检查网络连接后重试。",
+    "library_unavailable": "此模式下无法使用库。",
     "unexpected": "出现了问题。"
   },
   "palette": {
@@ -167,7 +210,18 @@
     "name": "名称",
     "path": "文件",
     "label": "步骤名称",
-    "include_conflicts": "同时撤回我在智能体之后修改的内容"
+    "include_conflicts": "同时撤回我在智能体之后修改的内容",
+    "version": "版本",
+    "source_id": "来源",
+    "job_id": "任务",
+    "query": "搜索",
+    "kind": "类型",
+    "library": "库",
+    "package": "封装",
+    "limit": "每页结果数",
+    "offset": "跳过结果数",
+    "id": "标识",
+    "footprint_id": "封装"
   },
   "help": {
     "menu": "帮助",

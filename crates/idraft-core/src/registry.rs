@@ -23,6 +23,11 @@ pub enum CommandKind {
     History,
     /// Opens, creates or saves project files.
     File,
+    /// Changes component libraries (downloads, folders). Needs no project,
+    /// never waits for someone else's step, is not recorded for undo.
+    Library,
+    /// Reads component libraries; like `Library`, but changes nothing.
+    LibraryQuery,
 }
 
 /// Public description of a command (also the source of MCP tool definitions).

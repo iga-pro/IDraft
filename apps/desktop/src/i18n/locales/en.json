@@ -51,6 +51,46 @@
     "agent_changes_revert": {
       "title": "Revert agents' changes",
       "description": "Set everything AI agents changed back, as one step you can undo."
+    },
+    "library_list": {
+      "title": "Library sources",
+      "description": "List library sources, their parts and running jobs."
+    },
+    "library_install_official": {
+      "title": "Download official KiCad libraries",
+      "description": "Download the official KiCad symbols and footprints (about 24 MB) and index them."
+    },
+    "library_add_folder": {
+      "title": "Add library folder…",
+      "description": "Index a folder with KiCad symbols and footprints."
+    },
+    "library_refresh": {
+      "title": "Refresh libraries",
+      "description": "Re-index library folders that changed."
+    },
+    "library_remove": {
+      "title": "Remove library source",
+      "description": "Remove a source from the index; files stay on disk."
+    },
+    "library_job": {
+      "title": "Library job status",
+      "description": "Show the progress of a library download or indexing job."
+    },
+    "library_search": {
+      "title": "Search parts",
+      "description": "Find symbols and footprints by name, value or package."
+    },
+    "library_get_symbol": {
+      "title": "Show symbol",
+      "description": "Show a symbol with its pins and drawing."
+    },
+    "library_get_footprint": {
+      "title": "Show footprint",
+      "description": "Show a footprint with its pads and drawing."
+    },
+    "library_fetch_model": {
+      "title": "Download 3D model",
+      "description": "Download the 3D model of a footprint."
     }
   },
   "actions": {
@@ -147,6 +187,9 @@
     "busy": "Someone else is in the middle of a step. Try again in a moment.",
     "transaction_aborted": "The step was interrupted and rolled back. Start it again.",
     "unsaved_changes": "The project has unsaved changes. Save it first.",
+    "no_libraries": "There are no libraries yet. Download the official KiCad libraries or add a folder.",
+    "network": "Could not download. Check the internet connection and try again.",
+    "library_unavailable": "Libraries are not available in this mode.",
     "unexpected": "Something went wrong."
   },
   "palette": {
@@ -167,7 +210,18 @@
     "name": "Name",
     "path": "File",
     "label": "Step name",
-    "include_conflicts": "Also revert what I edited after the agent"
+    "include_conflicts": "Also revert what I edited after the agent",
+    "version": "Version",
+    "source_id": "Source",
+    "job_id": "Job",
+    "query": "Search",
+    "kind": "Kind",
+    "library": "Library",
+    "package": "Package",
+    "limit": "Results per page",
+    "offset": "Skip results",
+    "id": "Id",
+    "footprint_id": "Footprint"
   },
   "help": {
     "menu": "Help",

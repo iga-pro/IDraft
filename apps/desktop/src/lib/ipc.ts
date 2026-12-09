@@ -18,6 +18,9 @@ export const ERROR_CODES = [
   'busy',
   'transaction_aborted',
   'unsaved_changes',
+  'no_libraries',
+  'network',
+  'library_unavailable',
   'unexpected',
 ] as const;
 
@@ -28,7 +31,7 @@ export interface CoreError {
   message: string;
 }
 
-export type CommandKind = 'mutating' | 'query' | 'history' | 'file';
+export type CommandKind = 'mutating' | 'query' | 'history' | 'file' | 'library' | 'library_query';
 
 export interface CommandInfo {
   id: string;

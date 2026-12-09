@@ -2,6 +2,7 @@
 
 mod agent;
 mod history;
+mod library;
 mod project;
 
 use crate::registry::Registry;
@@ -10,6 +11,7 @@ pub(crate) fn register_builtins(r: &mut Registry) {
     project::register(r);
     history::register(r);
     agent::register(r);
+    library::register(r);
 }
 
 /// Parameters of commands that take none.

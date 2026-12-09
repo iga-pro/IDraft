@@ -72,7 +72,12 @@ async fn tools_match_registry_exactly() {
         let ann = t.annotations.as_ref().expect("annotations");
         match c.id {
             "project_new" | "project_open" => assert_eq!(ann.destructive_hint, Some(true)),
-            _ if c.kind == idraft_core::engine::CommandKind::Query => {
+            _ if matches!(
+                c.kind,
+                idraft_core::engine::CommandKind::Query
+                    | idraft_core::engine::CommandKind::LibraryQuery
+            ) =>
+            {
                 assert_eq!(ann.read_only_hint, Some(true), "{}", c.id)
             }
             _ => assert_eq!(ann.destructive_hint, Some(false), "{}", c.id),
@@ -108,7 +113,14 @@ async fn every_tool_callable() {
         call_ok(&client, name, args).await;
         called.insert(name);
     }
-    let all: BTreeSet<_> = engine.commands().into_iter().map(|c| c.id).collect();
+    // Library tools need a library service; `library_tools_callable` in the
+    // desktop crate's MCP tests calls each of them against a real index.
+    let all: BTreeSet<_> = engine
+        .commands()
+        .into_iter()
+        .map(|c| c.id)
+        .filter(|id| !id.starts_with("library_"))
+        .collect();
     assert_eq!(called, all, "every registry command must be exercised here");
     assert_eq!(engine.state().project.unwrap().name, "Board");
 }
@@ -199,4 +211,45 @@ async fn getting_started_resource_matches_file() {
     ))
     .unwrap();
     assert_eq!(text_of(&r.contents), file);
+}
+
+#[tokio::test]
+async fn library_tool_annotations() {
+    let (client, _) = connect().await;
+    let tools = client.list_all_tools().await.unwrap();
+    let ann = |name: &str| {
+        tools
+            .iter()
+            .find(|t| t.name == name)
+            .unwrap_or_else(|| panic!("{name}"))
+            .annotations
+            .clone()
+            .unwrap()
+    };
+    for name in [
+        "library_list",
+        "library_job",
+        "library_search",
+        "library_get_symbol",
+        "library_get_footprint",
+    ] {
+        assert_eq!(ann(name).read_only_hint, Some(true), "{name}");
+        assert_eq!(ann(name).open_world_hint, Some(false), "{name}");
+    }
+    let remove = ann("library_remove");
+    assert_eq!(remove.idempotent_hint, Some(true));
+    assert_eq!(remove.destructive_hint, Some(false));
+    for name in ["library_install_official", "library_fetch_model"] {
+        assert_eq!(ann(name).open_world_hint, Some(true), "{name}");
+        assert_eq!(ann(name).destructive_hint, Some(false), "{name}");
+    }
+    assert_eq!(ann("library_add_folder").open_world_hint, Some(false));
+}
+
+#[tokio::test]
+async fn library_tool_without_service_is_a_tool_error() {
+    let (client, _) = connect().await;
+    let r = call(&client, "library_search", json!({"query": "R"})).await;
+    assert_eq!(r.is_error, Some(true));
+    assert_eq!(r.structured_content.unwrap()["code"], "library_unavailable");
 }

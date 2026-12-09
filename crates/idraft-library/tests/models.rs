@@ -169,3 +169,11 @@ fn folder_model_is_available_locally() {
         ErrorCode::NotFound
     );
 }
+
+#[test]
+fn overview_names_the_models_folder() {
+    let tmp = tempfile::tempdir().unwrap();
+    let lib = Library::open(tmp.path());
+    let dir = lib.list().unwrap().models_dir;
+    assert_eq!(Path::new(&dir), tmp.path().join("models"));
+}

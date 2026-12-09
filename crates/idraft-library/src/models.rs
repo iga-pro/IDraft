@@ -47,6 +47,11 @@ enum Resolved {
 }
 
 impl Library {
+    /// Where downloaded official 3D models are kept, one folder per version.
+    pub fn models_dir(&self) -> PathBuf {
+        self.data_dir().join("models")
+    }
+
     fn footprint_row(&self, id: &str) -> Result<(String, SourceRow, Footprint), CoreError> {
         let row: Option<(String, i64, Vec<u8>)> = self
             .conn()
@@ -129,7 +134,7 @@ impl Library {
                 if !safe_rel(&rel) {
                     return not_here;
                 }
-                let dest = self.data_dir().join("models").join(version).join(&rel);
+                let dest = self.models_dir().join(version).join(&rel);
                 if dest.is_file() {
                     available(&dest)
                 } else {

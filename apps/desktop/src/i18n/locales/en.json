@@ -161,6 +161,33 @@
       "newToken": "Make a new token",
       "newTokenWarning": "Agents using the current token will be disconnected. Claude Desktop and Codex reconnect by themselves; for the others, copy the settings again from “Connect AI”.",
       "newTokenYes": "Make a new token"
+    },
+    "libraries": {
+      "title": "Libraries",
+      "empty": "No libraries yet.",
+      "counts": "{{symbols}} symbols, {{footprints}} footprints",
+      "kind": {
+        "official": "Official KiCad libraries",
+        "kicad_install": "Installed KiCad",
+        "folder": "Folder"
+      },
+      "state": {
+        "indexing": "Indexing…",
+        "missing": "Folder not found",
+        "failed": "Indexing failed"
+      },
+      "update": "Update to {{version}}",
+      "refresh": "Check for changes",
+      "remove": "Remove",
+      "removeQuestion": "Remove “{{label}}”? The files on disk stay as they are.",
+      "removeConfirm": "Remove",
+      "removeCancel": "Keep",
+      "addFolder": "Add a folder…",
+      "installOfficial": "Download the official KiCad libraries",
+      "useKicad": "Use KiCad from {{path}}",
+      "modelsDir": "3D models are kept in {{path}}",
+      "license": "KiCad library license",
+      "skipped": "Files skipped in the last import: {{count}}"
     }
   },
   "languages": {
@@ -343,5 +370,72 @@
       "unsupported": "Copy these settings into {{name}} by hand."
     },
     "paletteDescription": "Settings for Claude Code, Claude Desktop, Cursor, Gemini CLI and Codex CLI."
+  },
+  "library": {
+    "rail": {
+      "project": "Project",
+      "library": "Libraries"
+    },
+    "searchPlaceholder": "Name, value and package: resistor 10k 0603",
+    "searchLabel": "Search the libraries",
+    "kindAll": "All",
+    "kindPart": "Parts",
+    "kindSymbol": "Symbols",
+    "kindFootprint": "Footprints",
+    "allLibraries": "All libraries",
+    "kind": {
+      "part": "Part",
+      "symbol": "Symbol",
+      "footprint": "Footprint"
+    },
+    "found": "Found: {{count}}",
+    "noResults": "Nothing matches “{{query}}”.",
+    "noResultsHint": "Try fewer words, or just a package such as 0603 or SOT-23.",
+    "startTitle": "Find a part",
+    "startBody": "Type a name, a value and a package. IDraft pairs the symbol with a matching footprint.",
+    "example1": "resistor 10k 0603",
+    "emptyTitle": "No libraries yet",
+    "emptyBody": "IDraft uses KiCad libraries: symbols for schematics and footprints for boards. Nothing is bundled with the app, so choose where to take them from.",
+    "installOfficial": "Download the official KiCad libraries (≈24 MB)",
+    "useKicad": "Use the installed KiCad: {{path}}",
+    "addFolder": "Add a folder…",
+    "licenseLine": "The KiCad libraries are shared under CC-BY-SA 4.0 with an exception: boards made with them are yours to use as you like.",
+    "licenseLink": "License",
+    "card": {
+      "symbol": "Symbol",
+      "footprint": "Footprint",
+      "unit": "Unit {{unit}}",
+      "alternate": "Alternate body",
+      "properties": "Properties",
+      "pins": "Pins",
+      "pinNumber": "No.",
+      "pinName": "Name",
+      "pinType": "Type",
+      "pads": "Pads: {{count}}",
+      "smd": "surface mount",
+      "tht": "through hole",
+      "datasheet": "Datasheet",
+      "noFootprint": "This symbol has no footprint yet.",
+      "noSymbol": "A footprint on its own, with no symbol.",
+      "select": "Choose a result to see its symbol and footprint.",
+      "loading": "Loading…",
+      "modelFetch": "Download 3D model",
+      "modelFetching": "Downloading 3D model…",
+      "modelAvailable": "3D model: {{path}}",
+      "modelNone": "This footprint has no 3D model.",
+      "modelNotInLibrary": "The 3D model is not in this library.",
+      "noPreview": "No drawing"
+    },
+    "job": {
+      "install_official": "downloading KiCad libraries",
+      "add_folder": "indexing",
+      "refresh": "checking for changes",
+      "fetch_model": "downloading a 3D model",
+      "label": "Libraries: {{what}} {{percent}} %",
+      "queued": "Libraries: waiting",
+      "more": "+{{count}}"
+    },
+    "jobDone": "Libraries ready: {{symbols}} symbols, {{footprints}} footprints, {{skipped}} files skipped.",
+    "jobFailed": "A library job failed."
   }
 }

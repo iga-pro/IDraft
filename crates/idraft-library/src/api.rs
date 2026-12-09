@@ -41,6 +41,7 @@ impl LibraryApi for Library {
                 .into_iter()
                 .map(|p| p.to_string_lossy().into_owned())
                 .collect(),
+            models_dir: self.models_dir().to_string_lossy().into_owned(),
         })
     }
 

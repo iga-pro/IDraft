@@ -28,6 +28,19 @@
   --color-danger: #c4352b;
   --color-danger-soft: #fbe9e7;
   --color-grid: #c9d3ca;
+
+  /* Library previews: a schematic sheet and a small bare board. */
+  --color-pv-paper: #f7faf6;
+  --color-pv-body: #2b3a32;
+  --color-pv-body-fill: #e9f4ec;
+  --color-pv-pin: #14825a;
+  --color-pv-label: #55645b;
+  --color-pv-board: #0f4a35;
+  --color-pv-copper: #e0b545;
+  --color-pv-silk: #f3f5ef;
+  --color-pv-fab: #7fae96;
+  --color-pv-courtyard: #c9a0dc;
+  --color-pv-hole: #0a1a13;
 }
 
 @layer base {
@@ -46,6 +59,17 @@
     --color-danger: #ff6b5e;
     --color-danger-soft: #3a1b18;
     --color-grid: #1f3229;
+    --color-pv-paper: #0f1c16;
+    --color-pv-body: #cfe0d6;
+    --color-pv-body-fill: #173b2c;
+    --color-pv-pin: #2fd39a;
+    --color-pv-label: #9fb3a8;
+    --color-pv-board: #0b2f22;
+    --color-pv-copper: #f2c14e;
+    --color-pv-silk: #e6efe9;
+    --color-pv-fab: #5f8f78;
+    --color-pv-courtyard: #b48ead;
+    --color-pv-hole: #050b08;
   }
 
   html,

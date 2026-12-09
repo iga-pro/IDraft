@@ -102,6 +102,8 @@ pub struct LibraryOverview {
     pub jobs: Vec<JobStatus>,
     /// Folders of KiCad installations found on this computer.
     pub detected_kicad: Vec<String>,
+    /// Folder where downloaded 3D models are kept.
+    pub models_dir: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

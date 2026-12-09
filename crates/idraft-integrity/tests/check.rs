@@ -325,8 +325,9 @@ fn named(platform: &str, package: &str, name: &str, sha: &str) -> ManifestFile {
 
 fn with_sidecar() -> Manifest {
     let mut m = manifest();
-    m.files
-        .push(named("linux-x86_64", "deb", "idraft-mcp", "ff"));
+    // sidecar_target names the bridge for the OS running the test.
+    let bridge = format!("idraft-mcp{}", std::env::consts::EXE_SUFFIX);
+    m.files.push(named("linux-x86_64", "deb", &bridge, "ff"));
     m
 }
 

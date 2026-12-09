@@ -5,11 +5,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
-use idraft_core::error::CoreError;
+use idraft_core::error::{CoreError, ErrorCode};
 use idraft_core::library::{SkippedFile, SourceId};
 use idraft_kicad::footprint::{Footprint, parse_footprint_file};
 use idraft_kicad::symbol::{Symbol, parse_symbol_file, resolve_extends};
-use rusqlite::{Transaction, params};
+use rusqlite::{OptionalExtension, Transaction, params};
 
 use crate::db::{compress, sql_error};
 use crate::params::{package_of, params_from_text};
@@ -41,12 +41,27 @@ pub(crate) struct LibGroup {
 }
 
 /// Every library under `root`, sorted by path, plus folders it could not read.
-pub(crate) fn scan_folder(root: &Path) -> std::io::Result<(Vec<LibGroup>, Vec<SkippedFile>)> {
+/// `only` limits the scan to these top-level folders (a KiCad install's
+/// `symbols` and `footprints`, not its `demos`).
+pub(crate) fn scan_folder(
+    root: &Path,
+    only: Option<&[&str]>,
+) -> std::io::Result<(Vec<LibGroup>, Vec<SkippedFile>)> {
     let mut groups = Vec::new();
     let mut skipped = Vec::new();
     // The root itself must be readable; deeper failures are reported per folder.
     fs::read_dir(root)?;
-    walk(root, root, 0, &mut groups, &mut skipped);
+    match only {
+        None => walk(root, root, 0, &mut groups, &mut skipped),
+        Some(dirs) => {
+            for dir in dirs {
+                let path = root.join(dir);
+                if path.is_dir() {
+                    walk(root, &path, 1, &mut groups, &mut skipped);
+                }
+            }
+        }
+    }
     groups.sort_by(|a, b| {
         a.files
             .first()
@@ -210,22 +225,22 @@ impl<'c> Writer<'c> {
         source: SourceId,
         label: &str,
     ) -> Result<Self, CoreError> {
-        let id = source as i64;
-        tx.execute(
-            "DELETE FROM items_fts WHERE (kind = 'symbol' AND id IN (SELECT id FROM symbols WHERE source_id = ?1))
-                OR (kind = 'footprint' AND id IN (SELECT id FROM footprints WHERE source_id = ?1))",
-            [id],
-        )
-        .map_err(sql_error)?;
-        tx.execute(
-            "DELETE FROM params WHERE item_id IN (SELECT id FROM symbols WHERE source_id = ?1)",
-            [id],
-        )
-        .map_err(sql_error)?;
-        for table in ["symbols", "footprints", "files"] {
-            tx.execute(&format!("DELETE FROM {table} WHERE source_id = ?1"), [id])
-                .map_err(sql_error)?;
+        // The source may have been removed while this job waited its turn.
+        let exists: Option<i64> = tx
+            .query_row(
+                "SELECT id FROM sources WHERE id = ?1",
+                [source as i64],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(sql_error)?;
+        if exists.is_none() {
+            return Err(CoreError::new(
+                ErrorCode::NotFound,
+                format!("library source {source} was removed"),
+            ));
         }
+        delete_source_items(&tx, source)?;
         let taken_symbols = libraries(&tx, "symbols")?;
         let taken_footprints = libraries(&tx, "footprints")?;
         Ok(Self {
@@ -439,12 +454,15 @@ impl<'c> Writer<'c> {
         Ok(())
     }
 
-    /// Drops the source itself too (its items are already deleted) and commits.
-    pub(crate) fn discard_source(self) -> Result<(), CoreError> {
+    /// Stores the license text shipped with the source.
+    pub(crate) fn set_license(&self, license: Option<&str>) -> Result<(), CoreError> {
         self.tx
-            .execute("DELETE FROM sources WHERE id = ?1", [self.source as i64])
+            .execute(
+                "UPDATE sources SET license = ?1 WHERE id = ?2",
+                params![license, self.source as i64],
+            )
             .map_err(sql_error)?;
-        self.tx.commit().map_err(sql_error)
+        Ok(())
     }
 
     /// Records the indexed file list and state, then commits everything.
@@ -470,6 +488,35 @@ impl<'c> Writer<'c> {
         self.tx.commit().map_err(sql_error)?;
         Ok((self.symbols, self.footprints, self.skipped))
     }
+}
+
+/// Deletes every item a source brought (not the source row itself).
+pub(crate) fn delete_source_items(tx: &Transaction, source: SourceId) -> Result<(), CoreError> {
+    let id = source as i64;
+    tx.execute(
+        "DELETE FROM items_fts WHERE (kind = 'symbol' AND id IN (SELECT id FROM symbols WHERE source_id = ?1))
+            OR (kind = 'footprint' AND id IN (SELECT id FROM footprints WHERE source_id = ?1))",
+        [id],
+    )
+    .map_err(sql_error)?;
+    tx.execute(
+        "DELETE FROM params WHERE item_id IN (SELECT id FROM symbols WHERE source_id = ?1)",
+        [id],
+    )
+    .map_err(sql_error)?;
+    for table in ["symbols", "footprints", "files"] {
+        tx.execute(&format!("DELETE FROM {table} WHERE source_id = ?1"), [id])
+            .map_err(sql_error)?;
+    }
+    Ok(())
+}
+
+/// Deletes a source with its items.
+pub(crate) fn delete_source(tx: &Transaction, source: SourceId) -> Result<(), CoreError> {
+    delete_source_items(tx, source)?;
+    tx.execute("DELETE FROM sources WHERE id = ?1", [source as i64])
+        .map_err(sql_error)?;
+    Ok(())
 }
 
 /// Library names already used by other sources (this source's rows are gone).

@@ -2,6 +2,7 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use idraft_core::error::{CoreError, ErrorCode};
@@ -11,10 +12,11 @@ use idraft_core::library::{
 };
 use idraft_kicad::symbol::Symbol;
 use idraft_kicad::view::symbol_view;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 use crate::db::{self, decompress, sql_error};
-use crate::ingest::{FileStamp, Writer, fingerprint, scan_folder};
+use crate::ingest::{FileStamp, Writer, delete_source, fingerprint, scan_folder};
+use crate::jobs::Jobs;
 
 /// The component library index. Cheap to clone; every clone shares one database.
 #[derive(Clone)]
@@ -28,6 +30,11 @@ struct Inner {
     db_path: Option<PathBuf>,
     /// Reads, and short writes such as adding a source.
     conn: Mutex<Connection>,
+    /// Where official libraries and models are downloaded from.
+    host: String,
+    jobs: Jobs,
+    /// The background update check runs once per process.
+    update_check_started: AtomicBool,
 }
 
 /// A source row as stored.
@@ -36,21 +43,46 @@ pub(crate) struct SourceRow {
     pub kind: SourceKind,
     pub label: String,
     pub path: Option<String>,
+    pub version: Option<String>,
     pub state: SourceState,
 }
 
 impl Library {
     /// Opens (or creates) `data_dir/library.sqlite`. Never fails: a broken
     /// database is set aside as `library.sqlite.broken` and started afresh.
+    ///
+    /// Downloads come from `https://gitlab.com`, or the host in
+    /// `IDRAFT_KICAD_LIBRARY_URL`.
     pub fn open(data_dir: &Path) -> Library {
+        Library::open_with_host(data_dir, &crate::official::default_host())
+    }
+
+    /// Like [`Library::open`], downloading from `host` (tests, mirrors).
+    pub fn open_with_host(data_dir: &Path, host: &str) -> Library {
         let opened = db::open(data_dir);
         Library {
             inner: Arc::new(Inner {
                 data_dir: data_dir.to_path_buf(),
                 db_path: opened.path,
                 conn: Mutex::new(opened.conn),
+                host: host.trim_end_matches('/').to_string(),
+                jobs: Jobs::default(),
+                update_check_started: AtomicBool::new(false),
             }),
         }
+    }
+
+    pub(crate) fn host(&self) -> &str {
+        &self.inner.host
+    }
+
+    pub(crate) fn jobs(&self) -> &Jobs {
+        &self.inner.jobs
+    }
+
+    /// True the first time it is called on this library.
+    pub(crate) fn first_update_check(&self) -> bool {
+        !self.inner.update_check_started.swap(true, Ordering::SeqCst)
     }
 
     pub fn data_dir(&self) -> &Path {
@@ -117,8 +149,8 @@ impl Library {
     pub fn remove_source(&self, id: SourceId) -> Result<(), CoreError> {
         let mut conn = self.conn();
         let tx = conn.transaction().map_err(sql_error)?;
-        let writer = Writer::begin(tx, id, "")?;
-        writer.discard_source()
+        delete_source(&tx, id)?;
+        tx.commit().map_err(sql_error)
     }
 
     pub fn list_sources(&self) -> Vec<SourceInfo> {
@@ -157,7 +189,7 @@ impl Library {
     pub(crate) fn source(&self, id: SourceId) -> Result<SourceRow, CoreError> {
         self.conn()
             .query_row(
-                "SELECT id, kind, label, path, state FROM sources WHERE id = ?1",
+                "SELECT id, kind, label, path, state, version FROM sources WHERE id = ?1",
                 [id as i64],
                 |r| {
                     Ok(SourceRow {
@@ -166,6 +198,7 @@ impl Library {
                         label: r.get(2)?,
                         path: r.get(3)?,
                         state: db::state_from(&r.get::<_, String>(4)?),
+                        version: r.get(5)?,
                     })
                 },
             )
@@ -246,12 +279,14 @@ impl Library {
         kind: JobKind,
         progress: &dyn Fn(f32),
     ) -> Result<JobStatus, CoreError> {
-        let (groups, mut scan_skipped) = scan_folder(root)
+        let (groups, mut scan_skipped) = scan_folder(root, scan_only(src.kind))
             .map_err(|e| CoreError::new(ErrorCode::Io, format!("{}: {e}", root.display())))?;
         let files = fingerprint(&groups);
         let total = files.len().max(1) as f32;
         let (symbols, footprints, mut skipped) = self.with_writer(|conn| {
-            let tx = conn.transaction().map_err(sql_error)?;
+            let tx = conn
+                .transaction_with_behavior(TransactionBehavior::Immediate)
+                .map_err(sql_error)?;
             let mut writer = Writer::begin(tx, src.id, &src.label)?;
             let mut done = 0usize;
             for group in groups {
@@ -307,7 +342,7 @@ impl Library {
             self.set_state(source, SourceState::Missing)?;
             return self.quiet_status(source, "missing");
         }
-        let (groups, _) = scan_folder(&root)
+        let (groups, _) = scan_folder(&root, scan_only(src.kind))
             .map_err(|e| CoreError::new(ErrorCode::Io, format!("{}: {e}", root.display())))?;
         if fingerprint(&groups) == self.indexed_files(source)? {
             if src.state != SourceState::Ready {
@@ -372,5 +407,14 @@ impl Library {
             symbol,
             views,
         })
+    }
+}
+
+/// A KiCad installation's `share/kicad` also holds demos and templates with
+/// project libraries: only its library folders are indexed.
+fn scan_only(kind: SourceKind) -> Option<&'static [&'static str]> {
+    match kind {
+        SourceKind::KicadInstall => Some(&["symbols", "footprints"]),
+        _ => None,
     }
 }

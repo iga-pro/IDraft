@@ -12,11 +12,15 @@ idraft-kicad = { path = "../idraft-kicad" }
 idraft-core = { path = "../idraft-core" }
 rusqlite.workspace = true
 flate2.workspace = true
+tar = "0.4"
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip", "platform-verifier"] }
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+flate2.workspace = true
+tar = "0.4"
 tempfile.workspace = true
 rusqlite.workspace = true

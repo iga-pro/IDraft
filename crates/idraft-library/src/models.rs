@@ -26,10 +26,14 @@ fn model_rel(path: &str) -> Option<&str> {
     known.then_some(rel)
 }
 
-/// A relative path that stays inside the folder it is joined to.
+/// A relative path that stays inside the folder it is joined to. `:` and `\`
+/// are refused too: joined part by part on Windows, `C:x` would replace the
+/// folder and `a\..` would climb out of it.
 fn safe_rel(rel: &str) -> bool {
     let p = Path::new(rel);
-    !rel.is_empty() && p.components().all(|c| matches!(c, Component::Normal(_)))
+    !rel.is_empty()
+        && !rel.contains([':', '\\'])
+        && p.components().all(|c| matches!(c, Component::Normal(_)))
 }
 
 /// `base` joined with a `/`-separated relative path, one part at a time, so
@@ -185,6 +189,27 @@ impl Library {
                     _ => not_here,
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::safe_rel;
+
+    #[test]
+    fn safe_rel_keeps_paths_inside() {
+        assert!(safe_rel("Resistor_SMD.3dshapes/R_0603_1608Metric.step"));
+        for bad in [
+            "",
+            "../x.step",
+            "a/../../x.step",
+            "/etc/x.step",
+            // A drive-relative part would replace the base when joined on Windows.
+            "Lib.3dshapes/C:evil.step",
+            "Lib.3dshapes\\..\\..\\x.step",
+        ] {
+            assert!(!safe_rel(bad), "{bad}");
         }
     }
 }

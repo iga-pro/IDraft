@@ -3,9 +3,13 @@
 //! This crate must never depend on Tauri or any UI toolkit: it is shared by
 //! the desktop app, the headless mode and the MCP server.
 
+mod commands;
+pub mod engine;
 pub mod error;
 pub mod history;
+pub mod io;
 pub mod model;
+pub mod registry;
 
 pub use error::{CoreError, ErrorCode};
 pub use model::{

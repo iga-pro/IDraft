@@ -1,0 +1,208 @@
+//! The engine: owns the open project and executes registered commands.
+
+use std::path::PathBuf;
+
+use schemars::JsonSchema;
+use serde::Serialize;
+use serde_json::Value;
+
+use crate::error::{CoreError, ErrorCode};
+use crate::history::{History, Origin};
+use crate::model::{Change, Direction, Document, FORMAT_VERSION, Recorder, Target};
+use crate::registry::Registry;
+
+pub use crate::registry::{Command, CommandInfo, CommandKind};
+
+/// Result of a successful command.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ExecOutput {
+    pub result: Value,
+    /// Everything the command changed, for UI refresh and highlighting.
+    pub changed: Vec<Target>,
+}
+
+/// Summary of the open project.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema)]
+pub struct ProjectInfo {
+    pub id: String,
+    pub name: String,
+    pub path: Option<String>,
+    pub dirty: bool,
+    pub format_version: u32,
+}
+
+/// Everything the UI needs to render the shell.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct EngineState {
+    pub project: Option<ProjectInfo>,
+    pub can_undo: bool,
+    pub can_redo: bool,
+    pub undo_label: Option<String>,
+    pub redo_label: Option<String>,
+    pub transaction_open: bool,
+}
+
+/// Mutable state shared with commands.
+#[derive(Debug, Default)]
+pub struct Session {
+    pub(crate) doc: Option<Document>,
+    pub(crate) path: Option<PathBuf>,
+    pub(crate) history: History,
+}
+
+impl Session {
+    pub(crate) fn info(&self) -> Option<ProjectInfo> {
+        self.doc.as_ref().map(|d| ProjectInfo {
+            id: d.meta.id.clone(),
+            name: d.meta.name.clone(),
+            path: self.path.as_ref().map(|p| p.to_string_lossy().into_owned()),
+            dirty: self.history.is_dirty(),
+            format_version: FORMAT_VERSION,
+        })
+    }
+
+    pub(crate) fn require_info(&self) -> Result<ProjectInfo, CoreError> {
+        self.info().ok_or_else(no_project)
+    }
+}
+
+pub(crate) fn no_project() -> CoreError {
+    CoreError::new(ErrorCode::NoProject, "no project is open")
+}
+
+/// What a command sees while it runs.
+pub struct Ctx<'a> {
+    pub(crate) session: &'a mut Session,
+    pub(crate) origin: &'a Origin,
+    pub(crate) changes: Vec<Change>,
+    /// Targets touched by non-recorded operations (undo, redo, rollback).
+    pub(crate) touched: Vec<Target>,
+}
+
+impl Ctx<'_> {
+    pub fn origin(&self) -> &Origin {
+        self.origin
+    }
+
+    pub fn doc(&self) -> Result<&Document, CoreError> {
+        self.session.doc.as_ref().ok_or_else(no_project)
+    }
+
+    /// Edits the document. Changes are kept only if `f` succeeds.
+    pub fn edit<R>(
+        &mut self,
+        f: impl FnOnce(&mut Recorder) -> Result<R, CoreError>,
+    ) -> Result<R, CoreError> {
+        let doc = self.session.doc.as_mut().ok_or_else(no_project)?;
+        let mut rec = Recorder::new(doc);
+        match f(&mut rec) {
+            Ok(r) => {
+                self.changes.extend(rec.into_changes());
+                Ok(r)
+            }
+            Err(e) => {
+                rec.revert()?;
+                Err(e)
+            }
+        }
+    }
+}
+
+/// Owns the open project and the command registry.
+pub struct Engine {
+    registry: Registry,
+    session: Session,
+}
+
+impl Default for Engine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Engine {
+    /// Creates an engine with all built-in commands and no open project.
+    pub fn new() -> Self {
+        let mut registry = Registry::default();
+        crate::commands::register_builtins(&mut registry);
+        Self {
+            registry,
+            session: Session::default(),
+        }
+    }
+
+    pub fn commands(&self) -> Vec<CommandInfo> {
+        self.registry.list()
+    }
+
+    pub fn execute(
+        &mut self,
+        id: &str,
+        params: Value,
+        origin: Origin,
+    ) -> Result<ExecOutput, CoreError> {
+        let cmd = self.registry.get(id).ok_or_else(|| {
+            CoreError::new(ErrorCode::UnknownCommand, format!("unknown command `{id}`"))
+        })?;
+        let info = cmd.info();
+        if matches!(info.kind, CommandKind::Mutating | CommandKind::Query)
+            && self.session.doc.is_none()
+        {
+            return Err(no_project());
+        }
+        let params = if params.is_null() {
+            Value::Object(Default::default())
+        } else {
+            params
+        };
+        let mut ctx = Ctx {
+            session: &mut self.session,
+            origin: &origin,
+            changes: Vec::new(),
+            touched: Vec::new(),
+        };
+        match cmd.run(&mut ctx, params) {
+            Ok(result) => {
+                let changes = std::mem::take(&mut ctx.changes);
+                let mut changed = ctx.touched;
+                changed.extend(changes.iter().map(|c| c.target.clone()));
+                dedup(&mut changed);
+                self.session.history.record(info.id, origin, changes);
+                Ok(ExecOutput { result, changed })
+            }
+            Err(err) => {
+                let changes = std::mem::take(&mut ctx.changes);
+                if let Some(doc) = self.session.doc.as_mut() {
+                    for c in changes.iter().rev() {
+                        doc.apply(c, Direction::Backward)?;
+                    }
+                }
+                Err(err)
+            }
+        }
+    }
+
+    pub fn state(&self) -> EngineState {
+        let h = &self.session.history;
+        EngineState {
+            project: self.session.info(),
+            can_undo: h.can_undo(),
+            can_redo: h.can_redo(),
+            undo_label: h.undo_label().map(str::to_string),
+            redo_label: h.redo_label().map(str::to_string),
+            transaction_open: h.transaction_open(),
+        }
+    }
+}
+
+fn dedup(targets: &mut Vec<Target>) {
+    let mut seen = Vec::with_capacity(targets.len());
+    targets.retain(|t| {
+        if seen.contains(t) {
+            false
+        } else {
+            seen.push(t.clone());
+            true
+        }
+    });
+}

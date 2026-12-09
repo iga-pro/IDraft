@@ -4,7 +4,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{CoreError, ErrorCode};
-use crate::model::{Change, Direction, Document};
+use crate::model::{Change, Direction, Document, Target};
 
 /// Who initiated an action. Shown in the history and used to undo an
 /// agent's session as a whole.
@@ -94,12 +94,13 @@ impl History {
         Ok(())
     }
 
-    pub fn rollback(&mut self, doc: &mut Document) -> Result<(), CoreError> {
+    /// Reverts and discards the open transaction; returns what it touched.
+    pub fn rollback(&mut self, doc: &mut Document) -> Result<Vec<Target>, CoreError> {
         let t = self.open.take().ok_or_else(no_transaction)?;
         for c in t.changes.iter().rev() {
             doc.apply(c, Direction::Backward)?;
         }
-        Ok(())
+        Ok(t.changes.into_iter().map(|c| c.target).collect())
     }
 
     pub fn undo(&mut self, doc: &mut Document) -> Result<&Transaction, CoreError> {

@@ -175,6 +175,10 @@
     "sch_add_text": {
       "title": "Текст",
       "description": "Добавить надпись на лист."
+    },
+    "sch_get_netlist": {
+      "title": "Список цепей",
+      "description": "Показать цепи и детали схемы."
     }
   },
   "actions": {

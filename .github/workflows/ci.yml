@@ -74,6 +74,8 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Rust tests
         run: cargo test --workspace
+      - name: Performance budgets (release)
+        run: cargo test --release -p idraft-core budget -- --nocapture
 
       # Acceptance on the real official KiCad libraries (counts, previews,
       # reference queries, speed). The archives are not stored in the repository.

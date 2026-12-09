@@ -10,7 +10,7 @@ use serde_json::json;
 fn every_command_has_valid_schemas_and_description() {
     let e = Engine::new();
     let cmds = e.commands();
-    assert_eq!(cmds.len(), 43);
+    assert_eq!(cmds.len(), 44);
     for c in cmds {
         assert!(c.params_schema.is_object(), "{} params schema", c.id);
         assert!(c.result_schema.is_object(), "{} result schema", c.id);

@@ -153,6 +153,7 @@ async fn every_tool_callable() {
         (sch("sch_rotate"), json!({"ids": [id], "angle": 90})),
         (sch("sch_mirror"), json!({"ids": [id], "axis": "y"})),
         (sch("sch_list_sheets"), json!({})),
+        (sch("sch_get_netlist"), json!({})),
         (sch("sch_update_symbols"), json!({"apply": false})),
         (
             sch("sch_add_bus"),

@@ -6,6 +6,7 @@ mod library;
 mod project;
 mod sch;
 mod sch_edit;
+mod sch_query;
 mod sch_wire;
 
 use crate::registry::Registry;
@@ -17,6 +18,7 @@ pub(crate) fn register_builtins(r: &mut Registry) {
     library::register(r);
     sch::register(r);
     sch_edit::register(r);
+    sch_query::register(r);
     sch_wire::register(r);
 }
 

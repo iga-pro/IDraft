@@ -12,6 +12,7 @@ use crate::history::{History, HistorySnapshot, Origin};
 use crate::library::LibraryApi;
 use crate::model::{Change, Direction, Document, FORMAT_VERSION, Recorder, Target};
 use crate::registry::Registry;
+use crate::schematic::connectivity::Connectivity;
 
 pub use crate::registry::{Command, CommandInfo, CommandKind};
 
@@ -55,6 +56,57 @@ pub struct Session {
     pub(crate) doc: Option<Document>,
     pub(crate) path: Option<PathBuf>,
     pub(crate) history: History,
+    pub(crate) conn: ConnCache,
+}
+
+/// Schematic connectivity, solved lazily: edits are queued and applied on
+/// the next query, so commands that never ask pay nothing.
+#[derive(Debug)]
+pub(crate) struct ConnCache {
+    conn: Connectivity,
+    pending: Vec<Target>,
+    stale: bool,
+}
+
+impl Default for ConnCache {
+    fn default() -> Self {
+        Self {
+            conn: Connectivity::default(),
+            pending: Vec::new(),
+            stale: true,
+        }
+    }
+}
+
+impl ConnCache {
+    /// Queues what an edit changed.
+    pub(crate) fn note(&mut self, changed: &[Target]) {
+        if self.stale {
+            return;
+        }
+        self.pending.extend_from_slice(changed);
+        if self.pending.len() > 50_000 {
+            self.reset();
+        }
+    }
+
+    /// The document was replaced: solve from scratch next time.
+    pub(crate) fn reset(&mut self) {
+        self.stale = true;
+        self.pending.clear();
+    }
+
+    pub(crate) fn get(&mut self, doc: &Document) -> &Connectivity {
+        if self.stale {
+            self.conn = Connectivity::build(doc);
+            self.stale = false;
+            self.pending.clear();
+        } else if !self.pending.is_empty() {
+            let pending = std::mem::take(&mut self.pending);
+            self.conn.update(doc, &pending);
+        }
+        &self.conn
+    }
 }
 
 impl Session {
@@ -221,6 +273,11 @@ impl Engine {
                 let mut changed = ctx.touched;
                 changed.extend(changes.iter().map(|c| c.target.clone()));
                 dedup(&mut changed);
+                if matches!(info.kind, CommandKind::File) {
+                    self.session.conn.reset();
+                } else {
+                    self.session.conn.note(&changed);
+                }
                 self.session.history.record(info.id, origin, changes);
                 Ok(ExecOutput { result, changed })
             }
@@ -245,6 +302,7 @@ impl Engine {
             })?;
         let doc = self.session.doc.as_mut().ok_or_else(no_project)?;
         let touched = self.session.history.rollback(doc)?;
+        self.session.conn.note(&touched);
         if matches!(owner, Origin::Agent { .. }) {
             self.aborted = Some(owner);
         }
@@ -282,6 +340,7 @@ impl Engine {
             doc: s.doc,
             path: s.path,
             history: History::from_snapshot(s.history),
+            conn: ConnCache::default(),
         };
         Ok(())
     }

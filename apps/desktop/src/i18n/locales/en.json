@@ -175,6 +175,10 @@
     "sch_add_text": {
       "title": "Text",
       "description": "Add a note to the sheet."
+    },
+    "sch_get_netlist": {
+      "title": "Netlist",
+      "description": "Show the schematic's nets and parts."
     }
   },
   "actions": {

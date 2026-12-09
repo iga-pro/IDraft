@@ -175,6 +175,10 @@
     "sch_add_text": {
       "title": "文本",
       "description": "在图纸上添加注释。"
+    },
+    "sch_get_netlist": {
+      "title": "网表",
+      "description": "显示原理图的网络和元件。"
     }
   },
   "actions": {

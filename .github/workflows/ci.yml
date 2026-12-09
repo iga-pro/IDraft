@@ -179,3 +179,10 @@ jobs:
         run: |
           test -n "${IDRAFT_KICAD_NETLISTS:-}"
           cargo test --release -p idraft-core --test kicad_demos -- --ignored --nocapture
+      - name: Keep the reference netlists for debugging
+        if: failure() && env.IDRAFT_KICAD_NETLISTS != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: kicad-netlists
+          path: ${{ env.IDRAFT_KICAD_NETLISTS }}
+          retention-days: 3

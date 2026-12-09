@@ -8,6 +8,6 @@
     "tauri": "pnpm -C apps/desktop tauri",
     "test": "pnpm -r --if-present test",
     "lint": "pnpm -r --if-present lint",
-    "e2e": "pnpm -C e2e test"
+    "e2e": "pnpm -C e2e e2e"
   }
 }

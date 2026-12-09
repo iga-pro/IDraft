@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "wdio run ./wdio.conf.ts"
+    "e2e": "wdio run ./wdio.conf.ts"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",

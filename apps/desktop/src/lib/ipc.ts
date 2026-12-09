@@ -163,6 +163,39 @@ export function mcpNewToken(): Promise<McpStatus> {
   return invoke<McpStatus>('mcp_new_token');
 }
 
+export type McpClient = 'claude_code' | 'claude_desktop' | 'cursor' | 'gemini_cli' | 'codex_cli';
+
+/** One tab of the "Connect AI" dialog. */
+export interface ClientSettings {
+  client: McpClient;
+  kind: 'command' | 'json' | 'toml';
+  text: string;
+  /** Where the client keeps these settings, if in a file. */
+  target_file: string | null;
+  /** IDraft can write them itself (Claude Desktop, Cursor). */
+  installable: boolean;
+}
+
+export interface InstallReport {
+  file: string;
+  backup: string | null;
+  replaced: boolean;
+}
+
+/** Rejection of `connect_install`. */
+export interface ConnectError {
+  code: 'unsupported' | 'invalid_file' | 'io';
+  message?: string;
+}
+
+export function connectSnippets(): Promise<ClientSettings[]> {
+  return invoke<ClientSettings[]>('connect_snippets');
+}
+
+export function connectInstall(client: McpClient): Promise<InstallReport> {
+  return invoke<InstallReport>('connect_install', { client });
+}
+
 /** Rolls back the transaction an agent left open (the busy banner's button). */
 export function abortTransaction(): Promise<void> {
   return invoke('abort_transaction');

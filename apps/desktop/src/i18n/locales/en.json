@@ -102,7 +102,26 @@
     "themeSystem": "As in system",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "language": "Language"
+    "language": "Language",
+    "agents": {
+      "title": "AI agents",
+      "enabled": "Let AI agents use IDraft (MCP)",
+      "enabledHint": "Only programs on this computer that have the token can connect.",
+      "statusOff": "Turned off. Agents cannot connect.",
+      "statusRunning": "Waiting for agents at 127.0.0.1:{{port}}",
+      "statusPortInUse": "Port {{port}} is used by another program. Choose another port.",
+      "statusError": "The MCP server could not start.",
+      "port": "Port",
+      "apply": "Apply",
+      "portRange": "From {{min}} to {{max}}",
+      "token": "Token",
+      "showToken": "Show token",
+      "hideToken": "Hide token",
+      "copyToken": "Copy token",
+      "newToken": "Make a new token",
+      "newTokenWarning": "Agents using the current token will be disconnected. Claude Desktop and Codex reconnect by themselves; for the others, copy the settings again from “Connect AI”.",
+      "newTokenYes": "Make a new token"
+    }
   },
   "languages": {
     "en": "English",
@@ -248,5 +267,27 @@
     },
     "reverted": "Agents’ changes undone. Press Ctrl+Z to bring them back.",
     "nothing": "Agents have not changed anything yet."
+  },
+  "connect": {
+    "open": "Connect AI",
+    "title": "Connect an AI agent",
+    "intro": "Pick the AI client you use. It will see every IDraft command as a tool, and each change it makes appears here as a step you can undo.",
+    "runInTerminal": "Run this in a terminal:",
+    "addToFile": "Add this to",
+    "copy": "Copy",
+    "copied": "Copied",
+    "install": "Add automatically",
+    "confirm": "IDraft will add itself to {{file}}. Other servers in the file stay as they are, and the current file is kept as a .bak copy next to it.",
+    "installYes": "Add",
+    "added": "Added. Restart {{name}} to connect.",
+    "updated": "IDraft’s settings were updated. Restart {{name}} to connect.",
+    "next": "Then restart {{name}} and ask it: “Which IDraft tools can you use?”",
+    "tokenNote": "These settings contain your access token: do not share them. If you make a new token in Settings, copy them again.",
+    "errors": {
+      "invalid_file": "The file is not valid JSON, so IDraft left it untouched. Fix it or add the settings by hand.",
+      "io": "IDraft could not write the file.",
+      "unsupported": "Copy these settings into {{name}} by hand."
+    },
+    "paletteDescription": "Settings for Claude Code, Claude Desktop, Cursor, Gemini CLI and Codex CLI."
   }
 }

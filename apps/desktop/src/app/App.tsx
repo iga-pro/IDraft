@@ -6,6 +6,7 @@ import { Toaster } from '../components/Toast';
 import { TopBar } from '../components/TopBar';
 import { ProjectView } from '../features/project/ProjectView';
 import { AboutDialog } from '../features/about/AboutDialog';
+import { ConnectDialog } from '../features/connect/ConnectDialog';
 import { AgentIndicator } from '../features/agent/AgentIndicator';
 import { AgentPanel } from '../features/agent/AgentPanel';
 import { BusyBanner } from '../features/agent/BusyBanner';
@@ -58,6 +59,7 @@ export function App() {
   const [warningClosed, setWarningClosed] = useState(false);
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [agentPanelOpen, setAgentPanelOpen] = useState(false);
+  const [connectOpen, setConnectOpen] = useState(false);
   const [reverting, setReverting] = useState(false);
   const transactionOwner = useProject((s) => s.state?.transaction_owner ?? null);
   const firstRunAcknowledged = useSettings((s) => s.firstRunAcknowledged);
@@ -142,6 +144,7 @@ export function App() {
       <TopBar
         onPalette={() => setPaletteOpen(true)}
         onSettings={() => setSettingsOpen(true)}
+        onConnect={() => setConnectOpen(true)}
         menu={<HelpMenu onSelect={setHelp} />}
       />
       {hasProject ? <ProjectView /> : <StartScreen />}
@@ -153,7 +156,19 @@ export function App() {
         <IntegrityBadge verdict={verdict} />
       </StatusBar>
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        uiActions={[
+          {
+            id: 'ui.connect_ai',
+            title: t('connect.title'),
+            description: t('connect.paletteDescription'),
+            run: () => setConnectOpen(true),
+          },
+        ]}
+      />
+      <ConnectDialog open={connectOpen} onClose={() => setConnectOpen(false)} />
       <AboutDialog
         open={help === 'about'}
         info={info}

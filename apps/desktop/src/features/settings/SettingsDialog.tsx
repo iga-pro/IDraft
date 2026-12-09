@@ -4,6 +4,7 @@ import { Dialog } from '../../components/Dialog';
 import { LANGUAGES } from '../../i18n/detect';
 import { useSettings } from '../../stores/settings';
 import { THEME_PREFS, type ThemePref } from '../../theme/theme';
+import { AgentsSection } from './AgentsSection';
 
 const themeKey: Record<ThemePref, string> = {
   system: 'settings.themeSystem',
@@ -24,6 +25,7 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose(): vo
       title={t('settings.title')}
       onClose={onClose}
       testId="settings-dialog"
+      width="max-w-lg"
       actions={
         <Button variant="primary" onClick={onClose}>
           {t('actions.close')}
@@ -77,6 +79,7 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose(): vo
             ))}
           </div>
         </fieldset>
+        <AgentsSection />
       </div>
     </Dialog>
   );

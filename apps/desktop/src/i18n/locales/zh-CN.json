@@ -102,7 +102,26 @@
     "themeSystem": "跟随系统",
     "themeLight": "浅色",
     "themeDark": "深色",
-    "language": "语言"
+    "language": "语言",
+    "agents": {
+      "title": "AI 智能体",
+      "enabled": "允许 AI 智能体使用 IDraft（MCP）",
+      "enabledHint": "只有本机上持有令牌的程序才能连接。",
+      "statusOff": "已关闭。智能体无法连接。",
+      "statusRunning": "正在 127.0.0.1:{{port}} 等待智能体",
+      "statusPortInUse": "端口 {{port}} 已被其他程序占用。请选择其他端口。",
+      "statusError": "MCP 服务器无法启动。",
+      "port": "端口",
+      "apply": "应用",
+      "portRange": "{{min}} 到 {{max}}",
+      "token": "令牌",
+      "showToken": "显示令牌",
+      "hideToken": "隐藏令牌",
+      "copyToken": "复制令牌",
+      "newToken": "生成新令牌",
+      "newTokenWarning": "使用当前令牌的智能体将被断开。Claude Desktop 和 Codex 会自动重新连接；其他客户端请在“连接 AI”中重新复制设置。",
+      "newTokenYes": "生成新令牌"
+    }
   },
   "languages": {
     "en": "English",
@@ -248,5 +267,27 @@
     },
     "reverted": "已撤销智能体的更改。按 Ctrl+Z 可恢复。",
     "nothing": "智能体尚未做任何更改。"
+  },
+  "connect": {
+    "open": "连接 AI",
+    "title": "连接 AI 智能体",
+    "intro": "选择你使用的 AI 客户端。它会把每个 IDraft 命令视为工具，它做的每次更改都会在这里显示为可以撤销的一步。",
+    "runInTerminal": "在终端中运行：",
+    "addToFile": "添加到",
+    "copy": "复制",
+    "copied": "已复制",
+    "install": "自动添加",
+    "confirm": "IDraft 会把自己添加到 {{file}}。文件中的其他服务器保持不变，当前文件会在旁边保存一份 .bak 副本。",
+    "installYes": "添加",
+    "added": "已添加。重启 {{name}} 以连接。",
+    "updated": "已更新 IDraft 的设置。重启 {{name}} 以连接。",
+    "next": "然后重启 {{name}} 并问它：“你可以使用哪些 IDraft 工具？”",
+    "tokenNote": "这些设置包含你的访问令牌：请勿分享。如果在设置中生成了新令牌，请重新复制。",
+    "errors": {
+      "invalid_file": "该文件不是有效的 JSON，因此 IDraft 没有修改它。请修复文件或手动添加设置。",
+      "io": "IDraft 无法写入该文件。",
+      "unsupported": "请手动把这些设置复制到 {{name}}。"
+    },
+    "paletteDescription": "适用于 Claude Code、Claude Desktop、Cursor、Gemini CLI 和 Codex CLI 的设置。"
   }
 }

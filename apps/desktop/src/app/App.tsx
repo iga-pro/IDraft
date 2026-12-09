@@ -4,6 +4,7 @@ import { StatusBar } from '../components/StatusBar';
 import { Toaster } from '../components/Toast';
 import { TopBar } from '../components/TopBar';
 import { ProjectView } from '../features/project/ProjectView';
+import { CommandPalette } from '../features/palette/CommandPalette';
 import { UnsavedDialog } from '../features/project/unsavedDialog';
 import { projectActions } from '../features/project/useProjectActions';
 import { SettingsDialog } from '../features/settings/SettingsDialog';
@@ -22,7 +23,7 @@ export function App() {
   const theme = useSettings((s) => s.theme);
   const language = useSettings((s) => s.language);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [, setPaletteOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [version, setVersion] = useState<string | null>(null);
 
   useEffect(() => watchTheme(theme), [theme]);
@@ -85,6 +86,7 @@ export function App() {
       {hasProject ? <ProjectView /> : <StartScreen />}
       <StatusBar version={version} />
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <UnsavedDialog />
       <Toaster />
     </div>

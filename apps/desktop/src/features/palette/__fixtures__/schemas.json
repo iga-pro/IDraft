@@ -1,0 +1,54 @@
+{
+  "begin_transaction": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "label": {
+        "description": "Shown in the history as the name of the whole step.",
+        "type": "string"
+      }
+    },
+    "required": ["label"],
+    "title": "BeginParams",
+    "type": "object"
+  },
+  "project_new": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "default": null,
+        "description": "Project name. Defaults to \"Untitled\".",
+        "type": ["string", "null"]
+      }
+    },
+    "title": "NewParams",
+    "type": "object"
+  },
+  "project_save": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "path": {
+        "default": null,
+        "description": "Where to save. Omit to save to the project's current file.",
+        "type": ["string", "null"]
+      }
+    },
+    "title": "SaveParams",
+    "type": "object"
+  },
+  "project_set_name": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "name": {
+        "description": "New name: 1–200 characters after trimming.",
+        "type": "string"
+      }
+    },
+    "required": ["name"],
+    "title": "SetNameParams",
+    "type": "object"
+  }
+}

@@ -118,5 +118,24 @@
     "format_too_new": "该项目由更新版本的 IDraft 创建。请更新应用后再打开。",
     "not_found": "找不到该文件。",
     "unexpected": "出现了问题。"
+  },
+  "palette": {
+    "placeholder": "输入命令…",
+    "empty": "未找到命令。",
+    "mcpOnly": "仅限 AI 代理",
+    "run": "执行",
+    "back": "返回",
+    "browse": "浏览…",
+    "optional": "可选",
+    "invalid": {
+      "required": "请填写此字段。",
+      "integer": "请输入整数。",
+      "number": "请输入数字。"
+    }
+  },
+  "params": {
+    "name": "名称",
+    "path": "文件",
+    "label": "步骤名称"
   }
 }

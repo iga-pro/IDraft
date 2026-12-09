@@ -118,5 +118,24 @@
     "format_too_new": "This project was made by a newer IDraft. Update the app to open it.",
     "not_found": "The file was not found.",
     "unexpected": "Something went wrong."
+  },
+  "palette": {
+    "placeholder": "Type a command…",
+    "empty": "No commands found.",
+    "mcpOnly": "AI agents only",
+    "run": "Run",
+    "back": "Back",
+    "browse": "Browse…",
+    "optional": "optional",
+    "invalid": {
+      "required": "Fill in this field.",
+      "integer": "Enter a whole number.",
+      "number": "Enter a number."
+    }
+  },
+  "params": {
+    "name": "Name",
+    "path": "File",
+    "label": "Step name"
   }
 }

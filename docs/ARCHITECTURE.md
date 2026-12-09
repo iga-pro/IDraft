@@ -22,6 +22,9 @@ skeleton) and stage 2 (MCP, section 9); later stages add sections.
               └────────────────────────────────────────────┘
 ```
 
+Later stages add crates beside the core without changing this shape:
+`idraft-mcp-server` (§9), `idraft-kicad` and `idraft-library` (§10).
+
 **Why the core knows nothing about Tauri or the UI.** The same core will run
 in a window, in `--headless` mode, behind the MCP server (stage 2), inside
 plugin hosts and in tests. A core tied to a window would close all of these
@@ -249,3 +252,61 @@ them, so workflows check out with `git init --object-format=sha256`.
 - **Future agent vision** (`view_screenshot_2d`, `view_screenshot_3d` with a
   camera the agent chooses) is specified in the stage 2 design, section 9, and
   arrives with the editors and the 3D view.
+
+## 10. Component libraries (stage 3)
+
+```
+  window: Libraries view, Settings ─┐        agents: library_* tools
+                                    ▼                 ▼
+              idraft-core: 10 library_* commands → trait LibraryApi
+                                    │  (no Tauri, no SQLite in the core)
+                                    ▼
+  idraft-library: Library ── index (SQLite, FTS5) ── jobs (one worker thread)
+        │ parse                     ▲ search              │ download (ureq)
+        ▼                           │                     ▼
+  idraft-kicad: symbols,      query parser          gitlab.com/kicad/libraries
+  footprints, preview views   (values, packages,    (archives, 3D models)
+                              ru/en/zh part words)
+```
+
+- **The core only knows a trait.** `idraft-core::library` holds the data the
+  commands exchange (`SourceInfo`, `SearchHit`, `SymbolDetails`, …) and the
+  `LibraryApi` trait; the service lives in `idraft-library`, which the window
+  and `--headless` plug in (`Engine::with_library`). Library commands are of
+  kind `library` / `library_query`: they need no project and never enter the
+  undo history, and the MCP server marks the query ones read-only.
+- **`idraft-kicad`** reads KiCad 6–10 S-expressions (`.kicad_sym`, KiCad 10
+  `.kicad_symdir` folders with one file per symbol, `.kicad_mod`), resolves
+  `extends`, and builds flat preview geometry (`View`: millimetres, y down)
+  per unit and body style. Parsing problems are per file: a bad file is
+  skipped and reported, the rest is indexed. Every element is covered by
+  hand-written fixtures; no KiCad file is in the repository.
+- **Index.** One SQLite file in the app data folder (`library.sqlite`, WAL):
+  sources, file stamps, symbols and footprints with their searchable fields,
+  numeric parameters, an FTS5 table, and each item's full data as compressed
+  JSON. A file that cannot be opened or has an unknown schema version is
+  renamed `.broken` and rebuilt; if even that fails the index lives in memory.
+  Reading never waits for indexing: writes go through a separate connection
+  in one transaction per source, so a refresh replaces a source atomically.
+- **Sources.** *Official*: `kicad-symbols` and `kicad-footprints` archives of
+  a 10.0.x tag, streamed through `tar` and indexed without unpacking; the
+  previous version keeps working until the new one is committed; a daily tag
+  check offers newer 10.0.x versions. *Installed KiCad*: detected per OS.
+  *Folder*: any folder; re-indexed at start only when file sizes or times
+  changed. Jobs run one at a time on a worker thread; their status is polled
+  (`library_job`, or `library_list` from the window every 400 ms).
+- **Search.** The query parser finds a part category (ru/en/zh words), a
+  value (`10к`, `4k7`, `0,1мкФ`, `3V3`) and a package (`0603`, `SOT-23-5`).
+  With a category it builds parts: generic symbols of that category paired
+  with footprints of that package whose pad count equals the pin count and
+  that pass the symbol's footprint filters, with the value. Text matches are
+  ranked by FTS5 bm25 with exact and prefix name matches first, common parts
+  of hobby boards before rare ones. Acceptance on the real 10.0.8 libraries
+  pins counts, the reference board's parts in the top 5 and the speed limits.
+- **3D models** are not indexed; a footprint's model path
+  (`${KICAD10_3DMODEL_DIR}/…`) is resolved on request: official ones are
+  downloaded as `.step` into `models/<version>/`, folder sources look next to
+  the folder. Paths with `..` are refused.
+- **Licenses.** No KiCad library file is bundled. The official download
+  keeps the archive's `LICENSE.md` with the source; the window shows the
+  license line and text; `NOTICE` carries the attribution.

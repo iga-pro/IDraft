@@ -43,6 +43,33 @@ again if it still makes sense.
 - Do not undo the person's steps unless they asked you to: check `undo_origin`
   in the state before calling `undo`.
 
+## Finding parts
+
+The `library_*` tools work without an open project and leave no undo step.
+
+1. `library_list` shows the installed libraries. If there are none, call
+   `library_install_official` (downloads the official KiCad libraries, about
+   24 MB) or `library_add_folder` with an absolute path to a folder of KiCad
+   `.kicad_sym` / `.kicad_symdir` / `.pretty` libraries.
+2. Those calls return a `job_id` at once; the work runs in the background.
+   Poll `library_job` until `state` is `done` (or `failed`, with `error`).
+   Jobs run one at a time, in order.
+3. `library_search` understands values, packages and part names in English,
+   Russian and Chinese: `resistor 10k 0603`, `светодиод 0603`, `LDO 3.3V`,
+   `ESP32-C3`, `USB-C`. For a passive part it returns a **part**: a generic
+   symbol (`Device:R`), a matching footprint
+   (`Resistor_SMD:R_0603_1608Metric`) and the value (`10k`). Narrow with
+   `kind` (`part`, `symbol`, `footprint`), `library` and `package`; page with
+   `limit` (default 20, up to 200) and `offset`. `query` in the answer shows
+   how your words were understood.
+4. `library_get_symbol` and `library_get_footprint` return the full item:
+   pins or pads, properties, and a drawing in millimetres (y down).
+   `library_get_footprint` also tells whether the 3D model is here;
+   `library_fetch_model` downloads it.
+
+Ids are `Library:Name`, as in KiCad, so a symbol's `Footprint` property can be
+looked up directly.
+
 ## Error codes
 
 | Code | Meaning | What to do |
@@ -57,6 +84,9 @@ again if it still makes sense.
 | `nothing_to_undo` / `nothing_to_redo` | History is empty in that direction | — |
 | `no_path` | The project has no file yet | Pass `path` to `project_save` |
 | `not_found`, `io`, `invalid_file`, `format_too_new` | File problems | Read the message |
+| `no_libraries` | No component libraries are installed yet | `library_install_official` or `library_add_folder` |
+| `network` | A download failed | Read the message (host and HTTP status); retry later |
+| `library_unavailable` | This IDraft has no library service | — |
 
 ## Resources
 
@@ -65,7 +95,7 @@ again if it still makes sense.
 
 ## What is coming
 
-IDraft is in an early stage. Schematic editing with ERC, board layout, design
+IDraft is in an early stage. Component libraries are here; schematic editing with ERC, board layout, design
 rule checks with manufacturer profiles, Gerber/BOM/STEP export, 2D and 3D
 screenshots for you to look at your work (including any camera angle you
 choose), and plugins arrive in the next stages. New commands appear here as

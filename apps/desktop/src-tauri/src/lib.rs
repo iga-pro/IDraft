@@ -5,13 +5,14 @@ pub mod connect;
 mod headless;
 mod integrity;
 mod ipc;
+pub mod libraries;
 pub mod mcp;
 pub mod platform;
 pub mod selftest;
 pub mod update;
 
 use idraft_core::Target;
-use idraft_core::engine::{Engine, EngineState};
+use idraft_core::engine::EngineState;
 use idraft_core::history::Origin;
 use idraft_mcp_server::{APP_IDENTIFIER, SharedEngine, app_data_dir};
 use serde::Serialize;
@@ -67,8 +68,8 @@ fn focus_main_window(app: &AppHandle) {
 
 /// Starts the GUI.
 pub fn run() {
-    let engine = SharedEngine::new(Engine::new());
     let data_dir = app_data_dir().unwrap_or_else(|| std::env::temp_dir().join(APP_IDENTIFIER));
+    let engine = SharedEngine::new(libraries::engine_with_library(&data_dir));
     let mcp = McpRuntime::load(engine.clone(), data_dir);
     tauri::Builder::default()
         // Must be the first plugin: a second launch only focuses this window,

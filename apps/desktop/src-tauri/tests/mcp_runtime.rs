@@ -232,3 +232,101 @@ async fn window_with_a_project_leaves_background_idraft_alone() {
     let _ = headless.kill();
     let _ = headless.wait();
 }
+
+const LIBRARY_FIXTURES: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../crates/idraft-library/tests/fixtures/search"
+);
+
+#[tokio::test]
+async fn agent_searches_library_over_mcp() {
+    use rmcp::ServiceExt;
+    use rmcp::model::{CallToolRequestParams, ClientCapabilities, ClientConfig, Implementation};
+    use rmcp::transport::StreamableHttpClientTransport;
+    use rmcp::transport::streamable_http_client::StreamableHttpClientTransportConfig;
+    use serde_json::{Value, json};
+
+    let data = tempfile::tempdir().unwrap();
+    let engine = SharedEngine::new(idraft_desktop::libraries::engine_with_library(data.path()));
+    let port = free_port();
+    McpConfig {
+        enabled: true,
+        port,
+        token: McpConfig::new_token(),
+    }
+    .save(data.path())
+    .unwrap();
+    let mut rt = McpRuntime::load(engine.clone(), data.path().to_path_buf());
+    rt.start().await;
+    let transport = StreamableHttpClientTransport::from_config(
+        StreamableHttpClientTransportConfig::with_uri(format!("http://127.0.0.1:{port}/mcp"))
+            .auth_header(rt.status().token),
+    );
+    let client = ClientConfig::new(
+        ClientCapabilities::default(),
+        Implementation::new("library-agent", "1"),
+    )
+    .serve(transport)
+    .await
+    .expect("client connects");
+
+    let tools = client.list_all_tools().await.unwrap();
+    let library_tools = tools
+        .iter()
+        .filter(|t| t.name.starts_with("library_"))
+        .count();
+    assert_eq!(library_tools, 10);
+
+    let call = async |name: &str, args: Value| {
+        client
+            .call_tool(
+                CallToolRequestParams::new(name.to_string())
+                    .with_arguments(args.as_object().cloned().unwrap_or_default()),
+            )
+            .await
+            .unwrap_or_else(|e| panic!("{name}: {e}"))
+    };
+    // No libraries yet: the error says what to do.
+    let r = call("library_search", json!({"query": "резистор"})).await;
+    assert_eq!(r.is_error, Some(true));
+    let err = r.structured_content.unwrap();
+    assert_eq!(err["code"], "no_libraries", "{err}");
+
+    let folder = std::path::Path::new(LIBRARY_FIXTURES)
+        .canonicalize()
+        .unwrap();
+    let r = call("library_add_folder", json!({"path": folder})).await;
+    assert_eq!(r.is_error, Some(false), "{:?}", r.content);
+    let job = r.structured_content.unwrap()["result"]["job_id"].clone();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+    loop {
+        let r = call("library_job", json!({"job_id": job})).await;
+        let state = r.structured_content.unwrap()["result"]["state"].clone();
+        if state == "done" {
+            break;
+        }
+        assert_ne!(state, "failed");
+        assert!(
+            std::time::Instant::now() < deadline,
+            "indexing did not finish"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+
+    let r = call("library_search", json!({"query": "резистор 10к 0603"})).await;
+    assert_eq!(r.is_error, Some(false), "{:?}", r.content);
+    let hit = r.structured_content.unwrap()["result"]["hits"][0].clone();
+    assert_eq!(hit["kind"], "part", "{hit}");
+    assert_eq!(hit["symbol_id"], "Device:R");
+    assert_eq!(hit["footprint_id"], "Resistor_SMD:R_0603_1608Metric");
+    assert_eq!(hit["value"], "10k");
+
+    let r = call("library_get_symbol", json!({"id": "Device:R"})).await;
+    assert_eq!(r.is_error, Some(false), "{:?}", r.content);
+    let items = r.structured_content.unwrap()["result"]["views"][0]["view"]["items"].clone();
+    assert!(items.as_array().is_some_and(|a| !a.is_empty()), "{items}");
+
+    // Library calls need no open project and leave no undo step.
+    assert!(engine.state().project.is_none());
+    client.cancel().await.unwrap();
+}

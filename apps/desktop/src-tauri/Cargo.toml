@@ -22,6 +22,7 @@ tauri-build = { version = "2.8", features = [] }
 [dependencies]
 idraft-core = { path = "../../../crates/idraft-core" }
 idraft-integrity = { path = "../../../crates/idraft-integrity" }
+idraft-library = { path = "../../../crates/idraft-library" }
 tauri = { version = "2.13", features = [] }
 tauri-plugin-dialog = "2.9"
 tauri-plugin-opener = "2.7"

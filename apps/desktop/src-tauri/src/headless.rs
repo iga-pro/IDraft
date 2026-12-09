@@ -2,7 +2,6 @@
 
 use std::time::Duration;
 
-use idraft_core::engine::Engine;
 use idraft_mcp_server::{McpConfig, ServeError, SharedEngine, app_data_dir, serve_handing_over};
 
 /// How often the idle timer is checked.
@@ -36,11 +35,15 @@ pub fn run(idle_exit: Option<Duration>) -> i32 {
             return 1;
         }
     };
-    runtime.block_on(serve_until_stopped(cfg, idle_exit))
+    runtime.block_on(serve_until_stopped(cfg, &dir, idle_exit))
 }
 
-async fn serve_until_stopped(cfg: McpConfig, idle_exit: Option<Duration>) -> i32 {
-    let engine = SharedEngine::new(Engine::new());
+async fn serve_until_stopped(
+    cfg: McpConfig,
+    data_dir: &std::path::Path,
+    idle_exit: Option<Duration>,
+) -> i32 {
+    let engine = SharedEngine::new(crate::libraries::engine_with_library(data_dir));
     let handle = match serve_handing_over(engine.clone(), &cfg).await {
         Ok(handle) => handle,
         Err(e @ ServeError::PortInUse(_)) => {

@@ -240,7 +240,9 @@ fn check_self_outcomes() {
     );
     assert_eq!(v, Verdict::Unofficial);
 
+    // check_self compares against the platform it runs on (Windows in CI too).
     let mut m = manifest();
+    m.files[0].platform = current_platform().into();
     m.files[0].sha256 = ABC.into();
     let body = serde_json::to_string(&m).unwrap();
     let base = serve(vec![http("200 OK", &body), http("404 Not Found", ""), None]);

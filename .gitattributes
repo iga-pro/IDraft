@@ -1,0 +1,5 @@
+# LF everywhere, also on Windows runners (prettier and golden files compare bytes).
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary

@@ -73,7 +73,8 @@ export function AgentPanel({
 }) {
   const { t } = useTranslation();
   const recent = useAgent((s) => s.recent);
-  const clients = useAgent((s) => s.status?.clients ?? []);
+  const status = useAgent((s) => s.status);
+  const clients = status?.clients ?? [];
   const [expanded, setExpanded] = useState<string | null>(null);
   if (!open) return null;
 

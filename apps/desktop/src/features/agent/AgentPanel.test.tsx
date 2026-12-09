@@ -18,6 +18,13 @@ const entry = (tool: string, at_ms: number, ok = true): ActivityEntry => ({
 });
 
 describe('AgentPanel', () => {
+  it('renders before the MCP status is known', () => {
+    agentStore().setState({ status: null, recent: [] });
+    render(<AgentPanel open={false} onClose={() => {}} onRevert={() => {}} />);
+    render(<AgentPanel open onClose={() => {}} onRevert={() => {}} />);
+    expect(screen.getByTestId('agent-clients').textContent).toContain('No agent has connected');
+  });
+
   it('lists recent calls newest first, with errors and params on click', () => {
     agentStore().setState({
       recent: [entry('project_new', 1000), entry('project_set_name', 2000, false)],

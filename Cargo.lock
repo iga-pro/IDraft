@@ -2034,6 +2034,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "idraft-library"
+version = "0.0.1"
+dependencies = [
+ "idraft-kicad",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "idraft-mcp"
 version = "0.0.1"
 dependencies = [

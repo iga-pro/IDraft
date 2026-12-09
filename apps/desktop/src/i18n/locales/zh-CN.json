@@ -117,6 +117,9 @@
     "invalid_file": "这不是有效的 IDraft 项目文件。",
     "format_too_new": "该项目由更新版本的 IDraft 创建。请更新应用后再打开。",
     "not_found": "找不到该文件。",
+    "busy": "其他人正在执行一个步骤，请稍后再试。",
+    "transaction_aborted": "该步骤已被中断并撤回，请重新开始。",
+    "unsaved_changes": "项目有未保存的更改，请先保存。",
     "unexpected": "出现了问题。"
   },
   "palette": {

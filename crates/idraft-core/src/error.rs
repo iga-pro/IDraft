@@ -19,11 +19,14 @@ pub enum ErrorCode {
     InvalidFile,
     FormatTooNew,
     NotFound,
+    Busy,
+    TransactionAborted,
+    UnsavedChanges,
 }
 
 impl ErrorCode {
     /// Every code, for translation checks and documentation.
-    pub const ALL: [ErrorCode; 12] = [
+    pub const ALL: [ErrorCode; 15] = [
         ErrorCode::UnknownCommand,
         ErrorCode::InvalidParams,
         ErrorCode::NoProject,
@@ -36,6 +39,9 @@ impl ErrorCode {
         ErrorCode::InvalidFile,
         ErrorCode::FormatTooNew,
         ErrorCode::NotFound,
+        ErrorCode::Busy,
+        ErrorCode::TransactionAborted,
+        ErrorCode::UnsavedChanges,
     ];
 
     /// The wire name, identical to the serde representation.
@@ -53,6 +59,9 @@ impl ErrorCode {
             ErrorCode::InvalidFile => "invalid_file",
             ErrorCode::FormatTooNew => "format_too_new",
             ErrorCode::NotFound => "not_found",
+            ErrorCode::Busy => "busy",
+            ErrorCode::TransactionAborted => "transaction_aborted",
+            ErrorCode::UnsavedChanges => "unsaved_changes",
         }
     }
 }
@@ -94,14 +103,17 @@ mod tests {
                 | ErrorCode::Io
                 | ErrorCode::InvalidFile
                 | ErrorCode::FormatTooNew
-                | ErrorCode::NotFound => {}
+                | ErrorCode::NotFound
+                | ErrorCode::Busy
+                | ErrorCode::TransactionAborted
+                | ErrorCode::UnsavedChanges => {}
             }
         }
         let mut names: Vec<_> = ErrorCode::ALL.iter().map(|c| c.as_str()).collect();
-        assert_eq!(names.len(), 12);
+        assert_eq!(names.len(), 15);
         names.sort();
         names.dedup();
-        assert_eq!(names.len(), 12);
+        assert_eq!(names.len(), 15);
         for c in ErrorCode::ALL {
             assert_eq!(serde_json::to_value(c).unwrap(), c.as_str());
         }

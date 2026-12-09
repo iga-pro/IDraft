@@ -117,6 +117,9 @@
     "invalid_file": "This is not a valid IDraft project file.",
     "format_too_new": "This project was made by a newer IDraft. Update the app to open it.",
     "not_found": "The file was not found.",
+    "busy": "Someone else is in the middle of a step. Try again in a moment.",
+    "transaction_aborted": "The step was interrupted and rolled back. Start it again.",
+    "unsaved_changes": "The project has unsaved changes. Save it first.",
     "unexpected": "Something went wrong."
   },
   "palette": {

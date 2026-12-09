@@ -149,6 +149,19 @@ impl History {
         self.redo.last().map(|t| t.label.as_str())
     }
 
+    /// Who opened the current transaction, if one is open.
+    pub fn open_origin(&self) -> Option<&Origin> {
+        self.open.as_ref().map(|t| &t.origin)
+    }
+
+    pub fn undo_origin(&self) -> Option<&Origin> {
+        self.undo.last().map(|t| &t.origin)
+    }
+
+    pub fn redo_origin(&self) -> Option<&Origin> {
+        self.redo.last().map(|t| &t.origin)
+    }
+
     pub fn transaction_open(&self) -> bool {
         self.open.is_some()
     }

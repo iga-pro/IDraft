@@ -15,6 +15,9 @@ export const ERROR_CODES = [
   'invalid_file',
   'format_too_new',
   'not_found',
+  'busy',
+  'transaction_aborted',
+  'unsaved_changes',
   'unexpected',
 ] as const;
 
@@ -59,7 +62,13 @@ export interface EngineState {
   undo_label: string | null;
   redo_label: string | null;
   transaction_open: boolean;
+  transaction_owner: Origin | null;
+  undo_origin: Origin | null;
+  redo_origin: Origin | null;
 }
+
+export type Origin =
+  { kind: 'human' } | { kind: 'agent'; session: string } | { kind: 'plugin'; id: string };
 
 export type Target = { kind: 'meta' } | { kind: 'entity'; id: string };
 

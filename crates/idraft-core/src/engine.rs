@@ -40,6 +40,11 @@ pub struct EngineState {
     pub undo_label: Option<String>,
     pub redo_label: Option<String>,
     pub transaction_open: bool,
+    /// Who owns the open transaction; everyone else gets `busy`.
+    pub transaction_owner: Option<Origin>,
+    /// Who made the step that undo / redo would apply to.
+    pub undo_origin: Option<Origin>,
+    pub redo_origin: Option<Origin>,
 }
 
 /// Mutable state shared with commands.
@@ -112,6 +117,9 @@ impl Ctx<'_> {
 pub struct Engine {
     registry: Registry,
     session: Session,
+    /// An agent whose transaction was aborted by someone else; its next
+    /// command is refused once with `transaction_aborted`.
+    aborted: Option<Origin>,
 }
 
 impl Default for Engine {
@@ -128,6 +136,7 @@ impl Engine {
         Self {
             registry,
             session: Session::default(),
+            aborted: None,
         }
     }
 
@@ -145,6 +154,18 @@ impl Engine {
             CoreError::new(ErrorCode::UnknownCommand, format!("unknown command `{id}`"))
         })?;
         let info = cmd.info();
+        if self.aborted.as_ref() == Some(&origin) {
+            self.aborted = None;
+            return Err(CoreError::new(
+                ErrorCode::TransactionAborted,
+                "your open transaction was rolled back (aborted by the person or after 5 minutes without requests); start the step again",
+            ));
+        }
+        if let Some(owner) = self.session.history.open_origin()
+            && *owner != origin
+        {
+            return Err(busy(owner));
+        }
         if matches!(info.kind, CommandKind::Mutating | CommandKind::Query)
             && self.session.doc.is_none()
         {
@@ -182,6 +203,21 @@ impl Engine {
         }
     }
 
+    /// Rolls back the open transaction whoever owns it (the person's
+    /// "abort" button, the idle-agent watchdog). Returns what it touched.
+    pub fn abort_transaction(&mut self) -> Result<Vec<Target>, CoreError> {
+        let owner =
+            self.session.history.open_origin().cloned().ok_or_else(|| {
+                CoreError::new(ErrorCode::NoTransaction, "no transaction is open")
+            })?;
+        let doc = self.session.doc.as_mut().ok_or_else(no_project)?;
+        let touched = self.session.history.rollback(doc)?;
+        if matches!(owner, Origin::Agent { .. }) {
+            self.aborted = Some(owner);
+        }
+        Ok(touched)
+    }
+
     pub fn state(&self) -> EngineState {
         let h = &self.session.history;
         EngineState {
@@ -191,8 +227,23 @@ impl Engine {
             undo_label: h.undo_label().map(str::to_string),
             redo_label: h.redo_label().map(str::to_string),
             transaction_open: h.transaction_open(),
+            transaction_owner: h.open_origin().cloned(),
+            undo_origin: h.undo_origin().cloned(),
+            redo_origin: h.redo_origin().cloned(),
         }
     }
+}
+
+fn busy(owner: &Origin) -> CoreError {
+    let who = match owner {
+        Origin::Human => "the person".to_string(),
+        Origin::Agent { session } => format!("an agent ({session})"),
+        Origin::Plugin { id } => format!("the plugin {id}"),
+    };
+    CoreError::new(
+        ErrorCode::Busy,
+        format!("{who} is in the middle of a step; try again when it is finished"),
+    )
 }
 
 fn dedup(targets: &mut Vec<Target>) {

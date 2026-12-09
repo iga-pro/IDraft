@@ -3,6 +3,7 @@
 pub mod annotate;
 pub mod bus;
 pub mod connectivity;
+pub mod erc;
 pub mod geom;
 pub mod model;
 pub mod route;

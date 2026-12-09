@@ -3,13 +3,13 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::sch::{set_field, settings};
+use super::sch::{set_field, settings, store_settings};
 use crate::engine::Ctx;
 use crate::error::CoreError;
 use crate::model::{Entity, EntityId};
 use crate::registry::{CommandKind, Registry, TypedCommand};
 use crate::schematic::annotate::annotate;
-use crate::schematic::model::{AnnotationOrder, SchematicSettings};
+use crate::schematic::model::AnnotationOrder;
 
 #[derive(Debug, Clone, Copy, Default, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -76,25 +76,6 @@ fn sch_annotate(ctx: &mut Ctx, p: AnnotateParams) -> Result<AnnotateResult, Core
                 .collect(),
         })
     })
-}
-
-/// Saves `s` when it differs from the stored settings.
-fn store_settings(
-    rec: &mut crate::model::Recorder,
-    s: &SchematicSettings,
-) -> Result<(), CoreError> {
-    let found = rec.doc().entities.iter().find_map(|(id, e)| match e {
-        Entity::SchematicSettings(old) => Some((id.clone(), old.clone())),
-        _ => None,
-    });
-    match found {
-        Some((_, old)) if old == *s => Ok(()),
-        Some((id, _)) => rec.update(&id, |e| *e = Entity::SchematicSettings(s.clone())),
-        None => {
-            rec.insert(Entity::SchematicSettings(s.clone()));
-            Ok(())
-        }
-    }
 }
 
 pub(crate) fn register(r: &mut Registry) {

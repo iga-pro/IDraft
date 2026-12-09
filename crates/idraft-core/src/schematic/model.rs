@@ -243,6 +243,9 @@ pub struct SchematicSettings {
     pub grid: Nm,
     #[serde(default)]
     pub annotation: AnnotationSettings,
+    /// Rule levels, the pin conflict matrix and exclusions.
+    #[serde(default)]
+    pub erc: super::erc::ErcSettings,
 }
 
 impl Default for SchematicSettings {
@@ -250,6 +253,7 @@ impl Default for SchematicSettings {
         Self {
             grid: DEFAULT_GRID,
             annotation: AnnotationSettings::default(),
+            erc: super::erc::ErcSettings::default(),
         }
     }
 }

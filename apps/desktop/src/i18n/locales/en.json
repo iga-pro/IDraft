@@ -207,6 +207,30 @@
     "sch_annotate": {
       "title": "Annotate",
       "description": "Number the parts: only those marked ?, or all from 1, sheet by sheet."
+    },
+    "run_erc": {
+      "title": "Check schematic (ERC)",
+      "description": "Find unconnected pins, pin conflicts, undriven power, duplicate references and more."
+    },
+    "get_violations": {
+      "title": "ERC findings",
+      "description": "Findings of the last check."
+    },
+    "explain_violation": {
+      "title": "Explain finding",
+      "description": "What a finding means and how to fix it."
+    },
+    "erc_set_rules": {
+      "title": "ERC rules",
+      "description": "Set rule levels and the pin conflict matrix."
+    },
+    "erc_exclude": {
+      "title": "Mark as intended",
+      "description": "Keep a finding listed but stop counting it."
+    },
+    "erc_unexclude": {
+      "title": "Count again",
+      "description": "Make an excluded finding count again."
     }
   },
   "actions": {
@@ -553,5 +577,67 @@
     },
     "jobDone": "Libraries ready: {{symbols}} symbols, {{footprints}} footprints, {{skipped}} files skipped.",
     "jobFailed": "A library job failed."
+  },
+  "erc": {
+    "pin_not_connected": {
+      "title": "Pin not connected",
+      "why": "Pin {{pin}} of {{ref}} is not connected. A pin with nothing attached is usually a forgotten wire.",
+      "fix": "Wire the pin to its net, or put a no-connect flag on it if it stays unused."
+    },
+    "no_connect_connected": {
+      "title": "No-connect flag on a connected pin",
+      "why": "The no-connect flag says the pin stays unused, yet net {{net}} connects {{pins}}.",
+      "fix": "Remove the flag, or remove the wire or label on that pin."
+    },
+    "pin_conflict": {
+      "title": "Pin conflict",
+      "why": "{{a}} ({{a_type}}) and {{b}} ({{b_type}}) share net {{net}}; these pin types fight each other.",
+      "fix": "Check the circuit; if it is intended, change the pair in the pin conflict matrix."
+    },
+    "power_pin_not_driven": {
+      "title": "Power input not driven",
+      "why": "Power input {{pin}} on net {{net}} has no supply: no power output and no PWR_FLAG.",
+      "fix": "Connect a supply, or add a PWR_FLAG if the power comes from off the sheet."
+    },
+    "single_pin_net": {
+      "title": "Net with one pin",
+      "why": "Net {{net}} reaches only {{pin}}, so the wire or label leads nowhere.",
+      "fix": "Connect it to the other pins it should reach, or remove the stray wire or label."
+    },
+    "duplicate_reference": {
+      "title": "Duplicate reference",
+      "why": "{{count}} parts share the reference {{ref}}.",
+      "fix": "Run annotation or give one of them another reference."
+    },
+    "unannotated": {
+      "title": "Part not numbered",
+      "why": "{{ref}} has no number yet, so it cannot go on the board.",
+      "fix": "Run annotation or set the reference by hand."
+    },
+    "label_not_connected": {
+      "title": "Label not connected",
+      "why": "Label {{label}} sits on no wire or pin, so it names nothing.",
+      "fix": "Move it onto a wire end or a pin, or delete it."
+    },
+    "global_label_shape": {
+      "title": "Global label shapes differ",
+      "why": "Global labels {{label}} disagree on the signal direction.",
+      "fix": "Give all of them the same shape."
+    },
+    "hier_label_mismatch": {
+      "title": "Sheet pin and label do not match",
+      "why": "{{label}} has no partner: a hierarchical label needs a pin on the sheet's box and the other way round.",
+      "fix": "Add the missing pin or label, or rename one so the names match."
+    },
+    "wire_dangling": {
+      "title": "Loose wire end",
+      "why": "The wire end at {{at}} touches nothing.",
+      "fix": "Extend the wire to its target or delete the loose piece."
+    },
+    "missing_footprint": {
+      "title": "No footprint",
+      "why": "{{ref}} has no footprint, so it will not appear on the board.",
+      "fix": "Choose a footprint in the part's Footprint field."
+    }
   }
 }

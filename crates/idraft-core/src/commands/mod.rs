@@ -1,6 +1,7 @@
 //! Built-in commands.
 
 mod agent;
+mod erc;
 mod history;
 mod library;
 mod project;
@@ -23,6 +24,7 @@ pub(crate) fn register_builtins(r: &mut Registry) {
     sch_query::register(r);
     sch_connect::register(r);
     sch_annotate::register(r);
+    erc::register(r);
     sch_wire::register(r);
 }
 

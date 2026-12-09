@@ -1,6 +1,7 @@
 //! A component library for schematic tests: serves the hand-written symbol
 //! fixtures of `idraft-kicad` (`Basic:R`, `Basic:R_Precision`, `Basic:Op`,
-//! `Basic:GND`) and the same `GND` as `power:GND`.
+//! `Basic:GND`) and the same `GND` as `power:GND`, plus the ERC fixtures
+//! (`power:PWR_FLAG`, `power:+3V3`, `Erc:Drv`, `Erc:Reg`).
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -45,6 +46,21 @@ impl SchLib {
             .collect();
         let gnd = all.iter().find(|s| s.name == "GND").unwrap().clone();
         symbols.push(("power:GND".into(), gnd));
+        // Hand-written symbols for ERC: power flag, a power symbol, a driver
+        // with an output and a regulator with a power output.
+        let erc = parse_symbol_file(
+            &std::fs::read_to_string(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/tests/fixtures/erc.kicad_sym"
+            ))
+            .unwrap(),
+        )
+        .unwrap()
+        .symbols;
+        for s in erc {
+            let lib = if s.power { "power" } else { "Erc" };
+            symbols.push((format!("{lib}:{}", s.name), s));
+        }
         Arc::new(SchLib {
             symbols,
             overrides: Mutex::new(Vec::new()),

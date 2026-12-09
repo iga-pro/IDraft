@@ -57,6 +57,8 @@ pub struct Session {
     pub(crate) path: Option<PathBuf>,
     pub(crate) history: History,
     pub(crate) conn: ConnCache,
+    /// The last ERC run (for markers); not part of the document.
+    pub(crate) erc: Option<crate::schematic::erc::ErcReport>,
 }
 
 /// Schematic connectivity, solved lazily: edits are queued and applied on
@@ -275,6 +277,7 @@ impl Engine {
                 dedup(&mut changed);
                 if matches!(info.kind, CommandKind::File) {
                     self.session.conn.reset();
+                    self.session.erc = None;
                 } else {
                     self.session.conn.note(&changed);
                 }
@@ -341,6 +344,7 @@ impl Engine {
             path: s.path,
             history: History::from_snapshot(s.history),
             conn: ConnCache::default(),
+            erc: None,
         };
         Ok(())
     }

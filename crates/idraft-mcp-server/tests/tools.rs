@@ -155,6 +155,13 @@ async fn every_tool_callable() {
         (sch("sch_list_sheets"), json!({})),
         (sch("sch_get_netlist"), json!({})),
         (sch("sch_annotate"), json!({"scope": "all"})),
+        (sch("run_erc"), json!({})),
+        (sch("get_violations"), json!({})),
+        (
+            sch("erc_set_rules"),
+            json!({"levels": {"missing_footprint": "error"},
+                   "matrix": [{"a": "output", "b": "output", "level": "warning"}]}),
+        ),
         (
             sch("sch_connect"),
             json!({"from": {"id": id, "pin": "1"}, "to": {"id": id, "pin": "2"}}),
@@ -176,6 +183,16 @@ async fn every_tool_callable() {
         ),
     ];
     for (name, args) in steps {
+        call_ok(&client, name, args).await;
+    }
+    let report = call_ok(&client, "run_erc", json!({})).await;
+    let vid = report["result"]["violations"][0]["id"].clone();
+    assert!(vid.is_string(), "{report}");
+    for (name, args) in [
+        (sch("explain_violation"), json!({ "id": vid })),
+        (sch("erc_exclude"), json!({"id": vid, "comment": "test"})),
+        (sch("erc_unexclude"), json!({ "id": vid })),
+    ] {
         call_ok(&client, name, args).await;
     }
     let s = call_ok(&client, sch("sch_add_sheet"), json!({"name": "Power"})).await;

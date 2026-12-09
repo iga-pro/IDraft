@@ -207,6 +207,30 @@
     "sch_annotate": {
       "title": "元件编号",
       "description": "为元件编号：仅限带 ? 的，或全部从 1 开始逐页编号。"
+    },
+    "run_erc": {
+      "title": "检查原理图 (ERC)",
+      "description": "查找未连接引脚、引脚冲突、无驱动电源、重复位号等问题。"
+    },
+    "get_violations": {
+      "title": "ERC 结果",
+      "description": "上次检查的结果。"
+    },
+    "explain_violation": {
+      "title": "解释问题",
+      "description": "问题的含义及修复方法。"
+    },
+    "erc_set_rules": {
+      "title": "ERC 规则",
+      "description": "设置规则级别和引脚冲突矩阵。"
+    },
+    "erc_exclude": {
+      "title": "标记为有意",
+      "description": "保留在列表中但不再计数。"
+    },
+    "erc_unexclude": {
+      "title": "重新计数",
+      "description": "取消“有意”标记。"
     }
   },
   "actions": {
@@ -553,5 +577,67 @@
     },
     "jobDone": "元件库已就绪：符号 {{symbols}} 个，封装 {{footprints}} 个，跳过文件 {{skipped}} 个。",
     "jobFailed": "元件库任务失败。"
+  },
+  "erc": {
+    "pin_not_connected": {
+      "title": "引脚未连接",
+      "why": "{{ref}} 的引脚 {{pin}} 未连接，通常是漏画了导线。",
+      "fix": "将引脚连到网络；若不使用，请放置不连接标记。"
+    },
+    "no_connect_connected": {
+      "title": "不连接标记位于已连接引脚",
+      "why": "不连接标记表示该引脚不用，但网络 {{net}} 连接了 {{pins}}。",
+      "fix": "移除标记，或移除该引脚上的导线或标签。"
+    },
+    "pin_conflict": {
+      "title": "引脚冲突",
+      "why": "{{a}}（{{a_type}}）与 {{b}}（{{b_type}}）位于同一网络 {{net}}，两类引脚相互冲突。",
+      "fix": "检查电路；若是有意为之，请在引脚冲突矩阵中修改此组合。"
+    },
+    "power_pin_not_driven": {
+      "title": "电源输入无驱动",
+      "why": "网络 {{net}} 上的电源输入 {{pin}} 没有电源：既无电源输出也无 PWR_FLAG。",
+      "fix": "连接电源；若电源来自图纸外部，请添加 PWR_FLAG。"
+    },
+    "single_pin_net": {
+      "title": "单引脚网络",
+      "why": "网络 {{net}} 只连到 {{pin}}，导线或标签没有去处。",
+      "fix": "把它连到应连的其他引脚，或删除多余的导线或标签。"
+    },
+    "duplicate_reference": {
+      "title": "位号重复",
+      "why": "{{count}} 个元件共用位号 {{ref}}。",
+      "fix": "重新编号，或为其中一个指定其他位号。"
+    },
+    "unannotated": {
+      "title": "元件未编号",
+      "why": "{{ref}} 尚未编号，无法放到电路板上。",
+      "fix": "运行编号或手动设置位号。"
+    },
+    "label_not_connected": {
+      "title": "标签未连接",
+      "why": "标签 {{label}} 不在任何导线或引脚上。",
+      "fix": "把它移到导线端点或引脚上，或删除它。"
+    },
+    "global_label_shape": {
+      "title": "全局标签形状不一致",
+      "why": "全局标签 {{label}} 的信号方向不一致。",
+      "fix": "为它们设置相同的形状。"
+    },
+    "hier_label_mismatch": {
+      "title": "图纸引脚与标签不匹配",
+      "why": "{{label}} 没有对应项：层次标签需要图纸框上的引脚，反之亦然。",
+      "fix": "添加缺少的引脚或标签，或改名使其一致。"
+    },
+    "wire_dangling": {
+      "title": "导线端点悬空",
+      "why": "位于 {{at}} 的导线端点没有连接任何对象。",
+      "fix": "把导线延伸到目标，或删除多余部分。"
+    },
+    "missing_footprint": {
+      "title": "缺少封装",
+      "why": "{{ref}} 没有封装，不会出现在电路板上。",
+      "fix": "在元件的 Footprint 字段中选择封装。"
+    }
   }
 }

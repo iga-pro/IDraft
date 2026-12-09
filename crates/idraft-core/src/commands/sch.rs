@@ -60,6 +60,22 @@ pub(crate) fn settings(doc: &Document) -> SchematicSettings {
         .unwrap_or_default()
 }
 
+/// Saves `s` when it differs from the stored settings.
+pub(crate) fn store_settings(rec: &mut Recorder, s: &SchematicSettings) -> Result<(), CoreError> {
+    let found = rec.doc().entities.iter().find_map(|(id, e)| match e {
+        Entity::SchematicSettings(old) => Some((id.clone(), old.clone())),
+        _ => None,
+    });
+    match found {
+        Some((_, old)) if old == *s => Ok(()),
+        Some((id, _)) => rec.update(&id, |e| *e = Entity::SchematicSettings(s.clone())),
+        None => {
+            rec.insert(Entity::SchematicSettings(s.clone()));
+            Ok(())
+        }
+    }
+}
+
 fn create_root(rec: &mut Recorder, name: &str) -> EntityId {
     let id = rec.insert(Entity::Sheet(Sheet {
         name: name.to_string(),

@@ -591,3 +591,25 @@ fn local_label_joins_a_power_net_of_its_name_on_its_sheet() {
     assert_eq!(pins(n), ["R1.2", "R2.2"]);
     assert_eq!(n.name, "BAT-");
 }
+
+#[test]
+fn vector_buses_pair_members_by_position() {
+    // KiCad pairs two vector buses member by member in order: the parent's
+    // `PP[24..25]` meets the child's `P[0..1]` as PP24 ↔ P0 (vme-wren).
+    let mut b = B::new();
+    let root = b.root.clone();
+    let pin_at = p(100.0, 22.54);
+    let child = b.child("Bank", &[("P[0..1]", pin_at)]);
+    b.bus_on(&root, pin_at, p(80.0, 22.54));
+    b.label(LabelKind::Local, "PP[24..25]", p(90.0, 22.54));
+    b.bus_on(&child, p(10.16, 10.16), p(30.48, 10.16));
+    b.label_on(&child, LabelKind::Hierarchical, "P[0..1]", p(10.16, 10.16));
+    b.sym(&child, "Basic:R", "R3", "1k", p(50.8, 50.8));
+    b.label_on(&child, LabelKind::Local, "P0", p(50.8, 46.99));
+    b.r("R1", p(50.8, 50.8));
+    b.label(LabelKind::Local, "PP24", p(50.8, 46.99));
+    let nets = solve(&b);
+    let n = net_with(&nets, "R3.1");
+    assert_eq!(pins(n), ["R1.1", "R3.1"]);
+    assert_eq!(n.name, "/PP24");
+}

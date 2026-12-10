@@ -769,10 +769,9 @@ impl Connectivity {
                     if i == d {
                         continue;
                     }
-                    for (m, &a) in bus.members.iter().zip(keys) {
-                        let found = dbus.members.iter().position(|dm| dbus.pairs(bus, dm, m));
-                        if let Some(j) = found {
-                            uf.union(a, dkeys[j]);
+                    for (j, &a) in keys.iter().enumerate() {
+                        if let Some(at) = dbus.partner(bus, j) {
+                            uf.union(a, dkeys[at]);
                         }
                     }
                 }

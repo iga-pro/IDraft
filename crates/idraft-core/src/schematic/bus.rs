@@ -24,7 +24,7 @@ pub fn expand_bus_with(name: &str, aliases: &BTreeMap<String, Vec<String>>) -> O
 pub struct BusMember {
     /// Its net name (`I2C.SCL`, `D3`).
     pub net: String,
-    /// The name buses match it by: the member without the group's prefix
+    /// The name groups match it by: the member without the group's prefix
     /// (`SCL`); in a vector, the net name.
     pub local: String,
 }
@@ -37,21 +37,18 @@ pub struct BusMembers {
 }
 
 impl BusMembers {
-    /// Whether `a` (of `self`) and `b` (of `other`) are one net where the
-    /// two buses meet: KiCad pairs two vectors by index (`D3` ↔ `A3`) and
-    /// anything else by the member's own name.
-    pub fn pairs(&self, other: &BusMembers, a: &BusMember, b: &BusMember) -> bool {
+    /// Which of `self`'s members is one net with `other`'s member `j` where
+    /// the two buses meet: KiCad pairs two vectors in order (`PP[24..31]`'s
+    /// first member meets `P[0..7]`'s) and anything else by the member's
+    /// own name.
+    pub fn partner(&self, other: &BusMembers, j: usize) -> Option<usize> {
         if self.vector && other.vector {
-            vector_index(&a.local).is_some() && vector_index(&a.local) == vector_index(&b.local)
+            (j < self.members.len()).then_some(j)
         } else {
-            a.local == b.local
+            let local = &other.members.get(j)?.local;
+            self.members.iter().position(|m| &m.local == local)
         }
     }
-}
-
-fn vector_index(name: &str) -> Option<u64> {
-    let digits = name.chars().rev().take_while(char::is_ascii_digit).count();
-    name[name.len() - digits..].parse().ok()
 }
 
 /// [`expand_bus_with`], keeping what KiCad matches members by.

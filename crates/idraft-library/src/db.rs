@@ -15,6 +15,17 @@ use rusqlite::Connection;
 pub(crate) const DB_FILE: &str = "library.sqlite";
 pub(crate) const SCHEMA_VERSION: i32 = 1;
 
+/// How KiCad files are read into the index. Raise it whenever a change to
+/// the reader changes what is stored for an item (a new field, a fixed
+/// value): sources indexed by another reader are then indexed again, folders
+/// from disk and the official libraries by downloading the same version.
+pub(crate) const READER_VERSION: &str = "2";
+
+/// The `meta` key holding the reader that indexed `source`.
+pub(crate) fn reader_key(source: i64) -> String {
+    format!("reader.{source}")
+}
+
 const SCHEMA: &str = r#"
 CREATE TABLE sources(
     id INTEGER PRIMARY KEY,

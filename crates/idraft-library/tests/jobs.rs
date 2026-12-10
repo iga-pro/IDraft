@@ -138,3 +138,30 @@ fn kicad_install_indexes_only_library_folders() {
     assert_eq!(st.symbols, 1);
     assert!(lib.symbol("Device:R").is_ok());
 }
+
+/// Forgets which reader filled the index, as in a database written by an
+/// IDraft that read KiCad files differently.
+fn forget_reader(dir: &Path) {
+    let conn = rusqlite::Connection::open(dir.join("library.sqlite")).unwrap();
+    conn.execute("DELETE FROM meta WHERE key LIKE 'reader.%'", [])
+        .unwrap();
+}
+
+#[test]
+fn folder_indexed_by_an_older_reader_is_indexed_again() {
+    let tmp = tempfile::tempdir().unwrap();
+    let lib = Library::open(tmp.path());
+    let job = lib.add_folder(Path::new(FIXTURES).to_path_buf()).unwrap();
+    assert_eq!(lib.wait(job, WAIT).state, JobState::Done);
+    let id = lib.list().unwrap().sources[0].id;
+    let refresh = |lib: &Library| lib.wait(lib.refresh(Some(id)).unwrap(), WAIT);
+    assert_eq!(refresh(&lib).message.as_deref(), Some("unchanged"));
+
+    forget_reader(tmp.path());
+    let st = refresh(&lib);
+    assert_eq!(st.state, JobState::Done, "{:?}", st.error);
+    assert_ne!(st.message.as_deref(), Some("unchanged"));
+    assert_eq!((st.symbols, st.footprints), (15, 8));
+    // Once read again, the folder is up to date.
+    assert_eq!(refresh(&lib).message.as_deref(), Some("unchanged"));
+}

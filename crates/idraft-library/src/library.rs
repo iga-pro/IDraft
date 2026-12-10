@@ -14,7 +14,7 @@ use idraft_kicad::symbol::Symbol;
 use idraft_kicad::view::symbol_view;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
-use crate::db::{self, decompress, sql_error};
+use crate::db::{self, READER_VERSION, decompress, reader_key, sql_error};
 use crate::ingest::{FileStamp, Writer, delete_source, fingerprint, scan_folder};
 use crate::jobs::Jobs;
 
@@ -333,9 +333,17 @@ impl Library {
         progress: &dyn Fn(f32),
     ) -> Result<JobStatus, CoreError> {
         let src = self.source(source)?;
+        let current = self.read_by_current_reader(source);
         let root = match (src.kind, src.path.as_deref()) {
-            // Official libraries come from archives: nothing on disk to compare.
-            (SourceKind::Official, _) | (_, None) => return self.quiet_status(source, "unchanged"),
+            // Official libraries come from archives that are not kept: an
+            // index from another reader means downloading the version again.
+            (SourceKind::Official, _) => {
+                return match src.version.as_deref() {
+                    Some(version) if !current => self.install_official_now(version, progress),
+                    _ => self.quiet_status(source, "unchanged"),
+                };
+            }
+            (_, None) => return self.quiet_status(source, "unchanged"),
             (_, Some(path)) => PathBuf::from(path),
         };
         if !root.is_dir() {
@@ -344,13 +352,29 @@ impl Library {
         }
         let (groups, _) = scan_folder(&root, scan_only(src.kind))
             .map_err(|e| CoreError::new(ErrorCode::Io, format!("{}: {e}", root.display())))?;
-        if fingerprint(&groups) == self.indexed_files(source)? {
+        if current && fingerprint(&groups) == self.indexed_files(source)? {
             if src.state != SourceState::Ready {
                 self.set_state(source, SourceState::Ready)?;
             }
             return self.quiet_status(source, "unchanged");
         }
         self.ingest(&src, &root, JobKind::Refresh, progress)
+    }
+
+    /// True when `source` was indexed by this version of the reader.
+    fn read_by_current_reader(&self, source: SourceId) -> bool {
+        self.conn()
+            .query_row(
+                "SELECT value FROM meta WHERE key = ?1",
+                [reader_key(source as i64)],
+                |r| r.get::<_, Option<String>>(0),
+            )
+            .optional()
+            .ok()
+            .flatten()
+            .flatten()
+            .as_deref()
+            == Some(READER_VERSION)
     }
 
     fn quiet_status(&self, source: SourceId, message: &str) -> Result<JobStatus, CoreError> {

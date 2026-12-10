@@ -18,7 +18,13 @@ export const config: WebdriverIO.Config = {
   // In this order: smoke expects a first run; agent and library run after it.
   specs: process.env.E2E_SPEC
     ? [process.env.E2E_SPEC]
-    : ['./specs/smoke.e2e.ts', './specs/agent.e2e.ts', './specs/library.e2e.ts'],
+    : [
+        './specs/smoke.e2e.ts',
+        './specs/agent.e2e.ts',
+        './specs/library.e2e.ts',
+        './specs/schematic.e2e.ts',
+        './specs/perf.e2e.ts',
+      ],
   maxInstances: 1,
   hostname: '127.0.0.1',
   port: 4444,

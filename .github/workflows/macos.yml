@@ -3,28 +3,26 @@
 # marked unofficial (no authenticity check), and macOS asks once before the
 # first start because the app is not notarized. See docs/MACOS.md.
 #
-# Runs when this file or the text renderer (system fonts differ on macOS)
-# changes, or by hand (Actions → macOS test build → Run
-# workflow) once the workflow is on the default branch.
+# Builds when a pushed commit's message contains [mac], or by hand (Actions →
+# macOS test build → Run workflow) once the workflow is on the default branch.
+# Other pushes skip the job, so they cost no macOS minutes.
 name: macOS test build
 
 on:
   workflow_dispatch:
   push:
-    paths:
-      - .github/workflows/macos.yml
-      - crates/idraft-render/**
 
 permissions:
   contents: read
 
-concurrency:
-  group: macos-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   dmg:
     name: Apple Silicon .dmg
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[mac]')
+    # Only real builds share the group, so a skipped run never cancels one.
+    concurrency:
+      group: macos-${{ github.ref }}
+      cancel-in-progress: true
     runs-on: macos-15
     timeout-minutes: 90
     steps:

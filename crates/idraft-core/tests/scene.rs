@@ -479,3 +479,35 @@ fn escaped_slash_is_drawn_as_a_slash() {
     };
     assert_eq!(drawn("VPP{slash}MCLR"), drawn("VPP/MCLR"));
 }
+
+/// Spec budget: a PNG screenshot of a 500-symbol / 3000-wire sheet, scene
+/// included, ≤ 2 s at the default 1600×1000 (release).
+#[test]
+#[cfg_attr(debug_assertions, ignore)]
+fn screenshot_budget_500_symbols() {
+    let mut b = B::new();
+    for i in 0..500 {
+        let (x, y) = (12.7 * (i % 25) as f64, 20.32 * (i / 25) as f64);
+        b.r(&format!("R{i}"), p(x, y));
+        b.wire(&[p(x, y - 3.81), p(x, y - 6.35), p(x + 12.7, y - 6.35)]);
+        b.wire(&[p(x, y + 3.81), p(x, y + 6.35), p(x + 12.7, y + 6.35)]);
+        b.wire(&[p(x + 2.54, y), p(x + 5.08, y), p(x + 5.08, y + 2.54)]);
+    }
+    let t = std::time::Instant::now();
+    let scene = sheet_scene(&b.doc, &b.root, None);
+    let mut area = scene.chunks[0].bbox;
+    for c in &scene.chunks {
+        area.union(&c.bbox);
+    }
+    let bytes = idraft_render::png::png(
+        &scene,
+        area,
+        1600,
+        1000,
+        &idraft_render::scene::Theme::light(),
+    );
+    let took = t.elapsed();
+    assert_eq!(&bytes[1..4], b"PNG");
+    eprintln!("screenshot: {took:?}");
+    assert!(took.as_millis() <= 2000, "screenshot took {took:?}");
+}

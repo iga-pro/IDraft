@@ -12,7 +12,7 @@ fn save_load_roundtrip_unicode_name() {
     assert_eq!(io::load(&p).unwrap(), doc);
     let text = std::fs::read_to_string(&p).unwrap();
     assert!(text.contains("\"format\": \"idraft-project\""));
-    assert!(text.contains("\"format_version\": 1"));
+    assert!(text.contains("\"format_version\": 2"));
     assert!(text.ends_with('\n'));
 }
 
@@ -76,7 +76,7 @@ fn v1_fixture_loads() {
 }
 
 #[test]
-fn migrate_v1_is_identity() {
+fn migrate_v1_keeps_content() {
     let v =
         serde_json::json!({"format":"idraft-project","format_version":1,"meta":{},"entities":{}});
     assert_eq!(io::migrate(v.clone(), 1).unwrap(), v);

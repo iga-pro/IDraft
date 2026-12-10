@@ -22,7 +22,8 @@ done
 
 out=$(npx -y @modelcontextprotocol/inspector --cli "http://127.0.0.1:$port/mcp" \
   --transport http --header "Authorization: Bearer $token" --method tools/list)
-echo "$out" | head -c 2000; echo
+# No pipe: `head` closing early would kill `echo` (SIGPIPE) under pipefail.
+printf '%s\n' "${out:0:2000}"
 if ! grep -q '"name": *"project_new"' <<<"$out"; then
   echo "MCP Inspector did not list project_new" >&2
   exit 1

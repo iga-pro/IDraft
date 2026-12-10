@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+pub mod schbuild;
 use idraft_core::engine::Engine;
 use idraft_core::history::Origin;
 use serde_json::{Value, json};
@@ -20,3 +21,4 @@ pub fn fixture(name: &str) -> std::path::PathBuf {
         .join("tests/fixtures")
         .join(name)
 }
+pub mod schlib;

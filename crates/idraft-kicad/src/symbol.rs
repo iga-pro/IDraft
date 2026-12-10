@@ -102,7 +102,7 @@ pub fn parse_symbol_file(text: &str) -> Result<SymbolFile, ParseError> {
     })
 }
 
-fn symbol(node: &Sexpr) -> Result<Symbol, ParseError> {
+pub(crate) fn symbol(node: &Sexpr) -> Result<Symbol, ParseError> {
     let name = node
         .str_at(1)
         .ok_or_else(|| error(node, "symbol without a name"))?

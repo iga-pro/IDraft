@@ -2,6 +2,33 @@
 
 [Русская версия](STATUS.ru.md) · Plan: [IDraft-prompt.md](IDraft-prompt.md) section 9
 
+## Stage 4: schematic and ERC (done)
+
+**Done**
+- Schematic editor in the window (the project's main view): place parts from the libraries and power symbols, wires with 90° bends, buses and bus entries, junctions (added automatically), no-connect flags, local, global and hierarchical labels, texts, hierarchical sheets. Move with attached wires, rotate, mirror, delete, copy, paste, duplicate; every edit is one undo step. Properties panel, sheet tree, Alt+click highlights a net. Key sets: Blender-like (default) or KiCad, in Settings.
+- Project format version 2: the schematic lives in the `.idraft` file with copies of its symbols, so it opens without the libraries; `sch_update_symbols` updates them on request. Version 1 files open as before.
+- Connectivity and netlist computed from the drawing with KiCad's rules; nets are named as KiCad names them.
+- ERC with 12 rules, levels per rule, an editable pin conflict matrix and "intended" exclusions with a comment. ERC panel under the canvas with jumps to each finding; it says plainly that ERC checks connections, not intent.
+- Part numbering as parts are placed, and **Number parts…** (all or unnumbered only, order, hundreds per sheet).
+- Export to PDF (all or chosen sheets, colour or monochrome, page per sheet at the frame size) and SVG. PNG screenshots for agents.
+- Import of KiCad 6–10 `.kicad_sch` with sub-sheets and an import report of what was left out. CI imports all 35 KiCad 10.0.8 demo projects (up to 73 sheets and 2876 parts) and every net matches the netlist KiCad itself exports.
+- 40 new commands (`sch_*`, `run_erc`, `get_violations`, `explain_violation`, `erc_set_rules`, `erc_exclude`, `erc_unexclude`, `view_screenshot_2d`, `view_highlight`, `export_pdf`, `export_svg`, `import_kicad_schematic`); agents get them all as MCP tools. `sch_connect` wires two pins around the parts by itself. The [agent guide](docs/agents/getting-started.md) has a schematic section.
+- Text is drawn by the core with the embedded IBM Plex Sans, so the window, PNG, SVG and PDF look the same.
+- Tests: an agent draws an LDO + LED circuit over MCP (0 ERC errors, checked netlist, PNG, PDF checked by `qpdf`); a person places and wires two parts with the mouse in the real window, saves and reopens. Release budgets in CI: connectivity of 3000 wires ≈5 ms (limit 20 ms), scene of 500 parts ≈10 ms (limit 200 ms), ERC of 2000 parts ≈35 ms (limit 1 s), PNG of a 500-part sheet ≈80 ms (limit 2 s).
+- Found and fixed while finishing the stage: the canvas did not draw in the installed app (Pixi needs `eval`, which the window forbids; now loaded with Pixi's replacement module); library indexes made by an older reader are now read again (they kept serving symbols without text alignment).
+
+**Not done yet / known issues**
+- Rotating or mirroring a part leaves its wires in place (moving drags them).
+- The grid is fixed at 1.27 mm (KiCad parts put their pins on it).
+- Frame rate on big sheets is reported, not gated: zooming a 500-part / 3000-wire sheet runs at about 11 frames/s on the CI machine's software rendering; a real GPU is faster.
+- Chinese text needs a system font with Chinese characters (Windows has one; on Linux install Noto CJK); without it the characters are boxes.
+- PDF and SVG use the light theme; text in PDF is outlines, so it cannot be searched or copied.
+- Import: KiCad's ERC exclusions (kept in `.kicad_pro`) are not imported; sheet-local power symbols (KiCad 10) become global, with a warning; vertical text alignment is ignored.
+- The pin conflict matrix follows KiCad's default as known to IDraft; a cell may differ from KiCad 10. It is editable.
+- Wires made by `sch_connect` can take long ways round; a person may want to tidy them.
+- A project just imported from KiCad shows "Not saved yet" until it is saved; closing does not ask, since the KiCad files are still there.
+- End-to-end UI tests run on Linux only.
+
 ## Stage 3: component libraries (done)
 
 **Done**
@@ -66,5 +93,5 @@
 - Installers are not code-signed (Windows SmartScreen warning). The SHA-256 check is not a replacement for signing; see README.
 - The release workflow has not run yet. It runs for real on the first tag.
 
-## Next: stage 4, schematic and ERC
-Schematic editor with parts from the libraries, nets and the electrical rules check; `view_screenshot_2d` for agents.
+## Next: stage 5, board
+Board outline and layers, placing the schematic's parts with ratsnest, manual routing, vias and copper zones.

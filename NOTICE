@@ -28,11 +28,28 @@ User interface (JavaScript/TypeScript)
   @tauri-apps/api and plugin bindings ................... Apache-2.0 OR MIT
   Lucide icons (lucide-react) ........................... ISC
   IBM Plex Sans and IBM Plex Mono fonts ................. SIL Open Font License 1.1
+  PixiJS (schematic canvas, pixi.js) .................... MIT
 
 Component libraries (Rust)
   rusqlite .............................................. MIT
   SQLite (bundled by rusqlite) .......................... Public Domain
   flate2, tar ........................................... MIT OR Apache-2.0
+
+Schematic drawing and export (Rust)
+  ttf-parser, pdf-writer, time .......................... MIT OR Apache-2.0
+  fontdb ................................................ MIT
+  tiny-skia ............................................. BSD-3-Clause
+    Copyright (c) 2011 Google Inc. All rights reserved.
+    Copyright (c) 2020 Yevhenii Reizner. All rights reserved.
+    Redistribution and use in source and binary forms, with or without
+    modification, are permitted provided that the conditions of the BSD
+    3-Clause License are met: retain this notice in source code, reproduce it
+    in the documentation of binary forms, and do not use the names of the
+    copyright holders to endorse derived products without permission. The
+    software is provided "as is", without any warranty.
+    Full text: https://github.com/linebender/tiny-skia/blob/main/LICENSE
+  IBM Plex Sans Regular (embedded in idraft-render, unmodified,
+    crates/idraft-render/fonts/LICENSE.txt) ............... SIL Open Font License 1.1
 
 KiCad libraries
   IDraft does not include the KiCad symbol, footprint or 3D model libraries.

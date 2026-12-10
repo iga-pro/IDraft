@@ -1,12 +1,17 @@
 import { createStore, useStore } from 'zustand';
 import { detectLanguage, isLanguage, type Language } from '../i18n/detect';
 import { isThemePref, type ThemePref } from '../theme/theme';
+import type { Preset } from '../features/schematic/keymaps';
+
+const isPreset = (v: unknown): v is Preset => v === 'blender' || v === 'kicad';
 
 export interface Settings {
   theme: ThemePref;
   language: Language;
   firstRunAcknowledged: boolean;
   recentProjects: string[];
+  /** Key set of the schematic editor. */
+  schematicKeys: Preset;
 }
 
 export interface SettingsBackend {
@@ -22,6 +27,7 @@ export interface SettingsState extends Settings {
   acknowledgeFirstRun(): Promise<void>;
   addRecent(path: string): Promise<void>;
   removeRecent(path: string): Promise<void>;
+  setSchematicKeys(p: Preset): Promise<void>;
 }
 
 const MAX_RECENT = 8;
@@ -32,13 +38,14 @@ export function createSettingsStore(backend: SettingsBackend, navLangs: readonly
     language: detectLanguage(navLangs),
     firstRunAcknowledged: false,
     recentProjects: [],
+    schematicKeys: 'blender',
   };
 
   return createStore<SettingsState>()((set, get) => {
     const persist = async (patch: Partial<Settings>) => {
       set(patch);
-      const { theme, language, firstRunAcknowledged, recentProjects } = get();
-      await backend.save({ theme, language, firstRunAcknowledged, recentProjects });
+      const { theme, language, firstRunAcknowledged, recentProjects, schematicKeys } = get();
+      await backend.save({ theme, language, firstRunAcknowledged, recentProjects, schematicKeys });
     };
 
     return {
@@ -55,6 +62,9 @@ export function createSettingsStore(backend: SettingsBackend, navLangs: readonly
                 .filter((p): p is string => typeof p === 'string')
                 .slice(0, MAX_RECENT)
             : [],
+          schematicKeys: isPreset(saved.schematicKeys)
+            ? saved.schematicKeys
+            : defaults.schematicKeys,
           loaded: true,
         });
       },
@@ -70,6 +80,7 @@ export function createSettingsStore(backend: SettingsBackend, navLangs: readonly
         }),
       removeRecent: (path) =>
         persist({ recentProjects: get().recentProjects.filter((p) => p !== path) }),
+      setSchematicKeys: (schematicKeys) => persist({ schematicKeys }),
     };
   });
 }

@@ -91,6 +91,166 @@
     "library_fetch_model": {
       "title": "Download 3D model",
       "description": "Download the 3D model of a footprint."
+    },
+    "sch_add_sheet": {
+      "title": "Add sheet",
+      "description": "Add a sheet under another sheet."
+    },
+    "sch_rename_sheet": {
+      "title": "Rename sheet",
+      "description": "Rename a schematic sheet."
+    },
+    "sch_set_sheet": {
+      "title": "Sheet settings",
+      "description": "Change a sheet's paper size and title block."
+    },
+    "sch_delete_sheet": {
+      "title": "Delete sheet",
+      "description": "Delete a sheet with everything on it and its child sheets."
+    },
+    "sch_list_sheets": {
+      "title": "List sheets",
+      "description": "Show the schematic's sheets as a tree."
+    },
+    "sch_add_symbol": {
+      "title": "Place part",
+      "description": "Place a part from the component library."
+    },
+    "sch_add_power": {
+      "title": "Place power symbol",
+      "description": "Place a power symbol such as GND or +3V3."
+    },
+    "sch_set_property": {
+      "title": "Set field",
+      "description": "Change a part's value, footprint or other field."
+    },
+    "sch_update_symbols": {
+      "title": "Update symbols from library",
+      "description": "Compare the project's symbols with the libraries and update them."
+    },
+    "sch_move": {
+      "title": "Move",
+      "description": "Move objects; attached wires follow."
+    },
+    "sch_rotate": {
+      "title": "Rotate",
+      "description": "Rotate objects by 90°."
+    },
+    "sch_mirror": {
+      "title": "Mirror",
+      "description": "Mirror objects left/right or up/down."
+    },
+    "sch_delete": {
+      "title": "Delete",
+      "description": "Delete objects from the sheet."
+    },
+    "sch_add_wire": {
+      "title": "Draw wire",
+      "description": "Draw a wire through points."
+    },
+    "sch_add_bus": {
+      "title": "Draw bus",
+      "description": "Draw a bus through points."
+    },
+    "sch_add_bus_entry": {
+      "title": "Bus entry",
+      "description": "Add a 45° entry from a bus to a wire."
+    },
+    "sch_add_junction": {
+      "title": "Junction",
+      "description": "Add a junction dot where wires meet."
+    },
+    "sch_add_no_connect": {
+      "title": "No connect",
+      "description": "Mark a pin as intentionally unconnected."
+    },
+    "sch_add_net_label": {
+      "title": "Net label",
+      "description": "Name a net with a local, global or hierarchical label."
+    },
+    "sch_set_label": {
+      "title": "Edit label",
+      "description": "Rename a net label or change its shape."
+    },
+    "sch_add_text": {
+      "title": "Text",
+      "description": "Add a note to the sheet."
+    },
+    "sch_get_netlist": {
+      "title": "Netlist",
+      "description": "Show the schematic's nets and parts."
+    },
+    "sch_scene": {
+      "title": "Sheet drawing",
+      "description": "Drawing primitives of a sheet, one chunk per object."
+    },
+    "sch_list": {
+      "title": "List schematic objects",
+      "description": "Objects of the schematic with a one-line summary each."
+    },
+    "sch_get": {
+      "title": "Get schematic object",
+      "description": "One schematic object in full, with its pins for parts."
+    },
+    "sch_query": {
+      "title": "Find objects",
+      "description": "Objects at a point, inside a rectangle or on a net."
+    },
+    "sch_attached_wires": {
+      "title": "Attached wires",
+      "description": "Wire ends that move together with the given objects."
+    },
+    "sch_connect": {
+      "title": "Connect pins",
+      "description": "Wire two pins together, routed around parts; labels when no path exists."
+    },
+    "sch_annotate": {
+      "title": "Annotate",
+      "description": "Number the parts: only those marked ?, or all from 1, sheet by sheet."
+    },
+    "run_erc": {
+      "title": "Check schematic (ERC)",
+      "description": "Find unconnected pins, pin conflicts, undriven power, duplicate references and more."
+    },
+    "get_violations": {
+      "title": "ERC findings",
+      "description": "Findings of the last check."
+    },
+    "explain_violation": {
+      "title": "Explain finding",
+      "description": "What a finding means and how to fix it."
+    },
+    "erc_set_rules": {
+      "title": "ERC rules",
+      "description": "Set rule levels and the pin conflict matrix."
+    },
+    "erc_exclude": {
+      "title": "Mark as intended",
+      "description": "Keep a finding listed but stop counting it."
+    },
+    "erc_unexclude": {
+      "title": "Count again",
+      "description": "Make an excluded finding count again."
+    },
+    "view_screenshot_2d": {
+      "title": "Schematic screenshot",
+      "description": "A PNG picture of a sheet, drawn exactly as the window draws it."
+    },
+    "view_highlight": {
+      "title": "Highlight",
+      "description": "Show objects or a net in the window for a few seconds."
+    },
+    "export_pdf": {
+      "title": "Export PDF",
+      "description": "Write the schematic to a PDF, one page per sheet."
+    },
+    "export_svg": {
+      "title": "Export SVG",
+      "description": "Write one sheet to an SVG file."
+    },
+    "import_kicad_schematic": {
+      "title": "Import KiCad schematic",
+      "description": "Open a KiCad 6–10 schematic with all its sheets as a new project; the report lists what was left out."
     }
   },
   "actions": {
@@ -125,8 +285,6 @@
     "saved": "Saved",
     "unsaved": "Unsaved changes",
     "notSavedYet": "Not saved yet",
-    "editorsTitle": "The editors are on their way",
-    "editorsBody": "Schematic, board and 3D editors arrive in the next stages. Today you can create, rename, save and open projects, and undo any step.",
     "fileFilter": "IDraft project"
   },
   "unsaved": {
@@ -188,7 +346,10 @@
       "modelsDir": "3D models are kept in {{path}}",
       "license": "KiCad library license",
       "skipped": "Files skipped in the last import: {{count}}"
-    }
+    },
+    "schematicKeys": "Schematic keys",
+    "keysBlender": "Blender-style",
+    "keysKicad": "KiCad-style"
   },
   "languages": {
     "en": "English",
@@ -373,8 +534,8 @@
   },
   "library": {
     "rail": {
-      "project": "Project",
-      "library": "Libraries"
+      "library": "Libraries",
+      "schematic": "Schematic"
     },
     "searchPlaceholder": "Name, value and package: resistor 10k 0603",
     "searchLabel": "Search the libraries",
@@ -424,7 +585,8 @@
       "modelAvailable": "3D model: {{path}}",
       "modelNone": "This footprint has no 3D model.",
       "modelNotInLibrary": "The 3D model is not in this library.",
-      "noPreview": "No drawing"
+      "noPreview": "No drawing",
+      "place": "Place on schematic"
     },
     "job": {
       "install_official": "downloading KiCad libraries",
@@ -437,5 +599,192 @@
     },
     "jobDone": "Libraries ready: {{symbols}} symbols, {{footprints}} footprints, {{skipped}} files skipped.",
     "jobFailed": "A library job failed."
+  },
+  "erc": {
+    "pin_not_connected": {
+      "title": "Pin not connected",
+      "why": "Pin {{pin}} of {{ref}} is not connected. A pin with nothing attached is usually a forgotten wire.",
+      "fix": "Wire the pin to its net, or put a no-connect flag on it if it stays unused."
+    },
+    "no_connect_connected": {
+      "title": "No-connect flag on a connected pin",
+      "why": "The no-connect flag says the pin stays unused, yet net {{net}} connects {{pins}}.",
+      "fix": "Remove the flag, or remove the wire or label on that pin."
+    },
+    "pin_conflict": {
+      "title": "Pin conflict",
+      "why": "{{a}} ({{a_type}}) and {{b}} ({{b_type}}) share net {{net}}; these pin types fight each other.",
+      "fix": "Check the circuit; if it is intended, change the pair in the pin conflict matrix."
+    },
+    "power_pin_not_driven": {
+      "title": "Power input not driven",
+      "why": "Power input {{pin}} on net {{net}} has no supply: no power output and no PWR_FLAG.",
+      "fix": "Connect a supply, or add a PWR_FLAG if the power comes from off the sheet."
+    },
+    "single_pin_net": {
+      "title": "Net with one pin",
+      "why": "Net {{net}} reaches only {{pin}}, so the wire or label leads nowhere.",
+      "fix": "Connect it to the other pins it should reach, or remove the stray wire or label."
+    },
+    "duplicate_reference": {
+      "title": "Duplicate reference",
+      "why": "{{count}} parts share the reference {{ref}}.",
+      "fix": "Run annotation or give one of them another reference."
+    },
+    "unannotated": {
+      "title": "Part not numbered",
+      "why": "{{ref}} has no number yet, so it cannot go on the board.",
+      "fix": "Run annotation or set the reference by hand."
+    },
+    "label_not_connected": {
+      "title": "Label not connected",
+      "why": "Label {{label}} sits on no wire or pin, so it names nothing.",
+      "fix": "Move it onto a wire end or a pin, or delete it."
+    },
+    "global_label_shape": {
+      "title": "Global label shapes differ",
+      "why": "Global labels {{label}} disagree on the signal direction.",
+      "fix": "Give all of them the same shape."
+    },
+    "hier_label_mismatch": {
+      "title": "Sheet pin and label do not match",
+      "why": "{{label}} has no partner: a hierarchical label needs a pin on the sheet's box and the other way round.",
+      "fix": "Add the missing pin or label, or rename one so the names match."
+    },
+    "wire_dangling": {
+      "title": "Loose wire end",
+      "why": "The wire end at {{at}} touches nothing.",
+      "fix": "Extend the wire to its target or delete the loose piece."
+    },
+    "missing_footprint": {
+      "title": "No footprint",
+      "why": "{{ref}} has no footprint, so it will not appear on the board.",
+      "fix": "Choose a footprint in the part's Footprint field."
+    }
+  },
+  "schematic": {
+    "canvas": "Schematic sheet",
+    "noRenderer": "The schematic cannot be drawn on this computer: {{detail}}",
+    "redrawFailed": "The schematic could not be redrawn.",
+    "busy": "An agent is editing the project right now; your change was not made.",
+    "commandFailed": "The change could not be made.",
+    "props": {
+      "title": "Properties",
+      "none": "Select an object to see its properties.",
+      "many": "{{count}} objects selected",
+      "netName": "Net name",
+      "loading": "Loading…"
+    },
+    "kind": {
+      "symbol": "Part",
+      "wire": "Wire",
+      "bus": "Bus",
+      "label": "Net label",
+      "junction": "Junction",
+      "no_connect": "No-connect flag",
+      "bus_entry": "Bus entry",
+      "text": "Text",
+      "sheet_symbol": "Sheet"
+    },
+    "tools": {
+      "label": "Tools",
+      "select": "Select",
+      "wire": "Wire",
+      "bus": "Bus",
+      "label_tool": "Net label",
+      "global_label": "Global label",
+      "hier_label": "Hierarchical label",
+      "power": "Power symbol",
+      "junction": "Junction",
+      "no_connect": "No-connect flag",
+      "bus_entry": "Bus entry",
+      "text": "Text",
+      "sheet": "Sheet",
+      "add_symbol": "Add part"
+    },
+    "ask": {
+      "label": "Net label text",
+      "global_label": "Global label text",
+      "hier_label": "Hierarchical label text",
+      "power": "Power net (GND, +3V3, …)",
+      "text": "Text",
+      "sheet": "Sheet name",
+      "ok": "Continue",
+      "cancel": "Cancel"
+    },
+    "add": {
+      "title": "Add a part",
+      "placeholder": "Search: resistor 10k 0603, LDO 3.3V, ESP32…",
+      "empty": "Nothing found. Try fewer words.",
+      "noSymbol": "Footprint only: nothing to place on a schematic",
+      "units": "{{count}} units",
+      "place": "Place"
+    },
+    "sheets": {
+      "title": "Sheets",
+      "hint": "Double-click opens a sheet; Backspace goes up a level"
+    },
+    "ercPanel": {
+      "title": "Electrical check (ERC)",
+      "check": "Check",
+      "honesty": "ERC checks connections, not what the circuit means: it will not catch a wrong value.",
+      "notRun": "Not checked yet. Press Check.",
+      "clean": "No problems found.",
+      "error": "Errors ({{count}})",
+      "warning": "Warnings ({{count}})",
+      "intended": "Intended ({{count}})",
+      "fix": "How to fix:",
+      "markIntended": "Intended",
+      "why": "Why this is intended",
+      "confirm": "Mark as intended",
+      "unexclude": "Not intended after all"
+    },
+    "annotate": {
+      "title": "Number parts",
+      "scope": "Which parts",
+      "unannotated": "Only parts without a number (R?)",
+      "all": "Renumber every part",
+      "order": "Order",
+      "xThenY": "Left to right, then top to bottom",
+      "yThenX": "Top to bottom, then left to right",
+      "hundreds": "Sheet 1 from 101, sheet 2 from 201, …",
+      "run": "Number parts",
+      "done": "References changed: {{count}}"
+    },
+    "import": {
+      "action": "Import KiCad schematic…",
+      "description": "Open a .kicad_sch from KiCad 6–10 as a new project.",
+      "fileFilter": "KiCad schematic",
+      "title": "Imported from KiCad",
+      "summary": "Sheets: {{sheets}}, parts: {{symbols}}, wires: {{wires}}",
+      "clean": "Everything was imported.",
+      "skipped": "Not imported",
+      "skippedItem": "{{kind}} × {{count}}",
+      "duplicated": "Sheets used more than once (each use became its own copy)",
+      "copies": "{{file}}: {{count}} copies",
+      "warnings": "Warnings"
+    },
+    "export": {
+      "action": "Export schematic (PDF, SVG)…",
+      "description": "Save the schematic as a PDF of all sheets or an SVG of one sheet.",
+      "title": "Export schematic",
+      "format": "Format",
+      "pdf": "PDF (pages)",
+      "svg": "SVG (one sheet)",
+      "pages": "Pages",
+      "all": "Every sheet",
+      "current": "Only the shown sheet",
+      "monochrome": "Black on white, for printing",
+      "run": "Export…",
+      "done": "Saved {{path}}"
+    },
+    "actions": {
+      "erc": "ERC",
+      "ercHint": "Show the electrical check",
+      "annotate": "Number parts…",
+      "annotateDescription": "Give parts numbers: R1, R2, …",
+      "export": "Export…",
+      "import": "Import KiCad…"
+    }
   }
 }

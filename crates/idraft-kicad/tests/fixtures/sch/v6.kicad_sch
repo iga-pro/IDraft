@@ -1,0 +1,44 @@
+(kicad_sch (version 20211123) (generator eeschema)
+
+  (uuid 60000000-0000-0000-0000-000000000000)
+
+  (paper "A3")
+
+  (lib_symbols
+    (symbol "Fix:R" (pin_numbers hide) (pin_names (offset 0)) (in_bom yes) (on_board yes)
+      (property "Reference" "R" (id 0) (at 2.032 0 90) (effects (font (size 1.27 1.27))))
+      (property "Value" "R" (id 1) (at 0 0 90) (effects (font (size 1.27 1.27))))
+      (property "Footprint" "" (id 2) (at -1.778 0 90) (effects (font (size 1.27 1.27)) hide))
+      (property "Datasheet" "~" (id 3) (at 0 0 0) (effects (font (size 1.27 1.27)) hide))
+      (symbol "R_0_1"
+        (rectangle (start -1.016 -2.54) (end 1.016 2.54) (stroke (width 0.254) (type default) (color 0 0 0 0)) (fill (type none)))
+      )
+      (symbol "R_1_1"
+        (pin passive line (at 0 3.81 270) (length 1.27) (name "~" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+        (pin passive line (at 0 -3.81 90) (length 1.27) (name "~" (effects (font (size 1.27 1.27)))) (number "2" (effects (font (size 1.27 1.27)))))
+      )
+    )
+  )
+
+  (wire (pts (xy 40 46.19) (xy 40 40)) (stroke (width 0) (type default) (color 0 0 0 0)) (uuid 60000000-0000-0000-0000-000000000002))
+
+  (label "X" (at 40 40 0) (effects (font (size 1.27 1.27)) (justify left bottom)) (uuid 60000000-0000-0000-0000-000000000003))
+
+  (symbol (lib_id "Fix:R") (at 40 50 0) (mirror x) (unit 1) (convert 1) (in_bom yes) (on_board yes) (fields_autoplaced)
+    (uuid 60000000-0000-0000-0000-000000000001)
+    (property "Reference" "R?" (id 0) (at 42 50 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "1k" (id 1) (at 42 52 0) (effects (font (size 1.27 1.27))))
+    (property "Footprint" "" (id 2) (at 40 50 0) (effects (font (size 1.27 1.27)) hide))
+    (property "Datasheet" "~" (id 3) (at 40 50 0) (effects (font (size 1.27 1.27)) hide))
+    (pin "1" (uuid 60000000-0000-0000-0000-000000000004))
+    (pin "2" (uuid 60000000-0000-0000-0000-000000000005))
+  )
+
+  (sheet_instances
+    (path "/" (page "1"))
+  )
+
+  (symbol_instances
+    (path "/60000000-0000-0000-0000-000000000001" (reference "R7") (unit 1) (value "1k") (footprint ""))
+  )
+)

@@ -11,6 +11,7 @@ pub mod io;
 pub mod library;
 pub mod model;
 pub mod registry;
+pub mod schematic;
 
 pub use error::{CoreError, ErrorCode};
 pub use model::{

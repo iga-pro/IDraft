@@ -11,7 +11,7 @@ use idraft_kicad::footprint::{Footprint, parse_footprint_file};
 use idraft_kicad::symbol::{Symbol, parse_symbol_file, resolve_extends};
 use rusqlite::{OptionalExtension, Transaction, params};
 
-use crate::db::{compress, sql_error};
+use crate::db::{READER_VERSION, compress, reader_key, sql_error};
 use crate::params::{package_of, params_from_text};
 
 /// How deep a folder scan goes; guards against symlink loops.
@@ -485,6 +485,13 @@ impl<'c> Writer<'c> {
                 [id],
             )
             .map_err(sql_error)?;
+        self.tx
+            .execute(
+                "INSERT INTO meta(key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![reader_key(id), READER_VERSION],
+            )
+            .map_err(sql_error)?;
         self.tx.commit().map_err(sql_error)?;
         Ok((self.symbols, self.footprints, self.skipped))
     }
@@ -516,6 +523,11 @@ pub(crate) fn delete_source(tx: &Transaction, source: SourceId) -> Result<(), Co
     delete_source_items(tx, source)?;
     tx.execute("DELETE FROM sources WHERE id = ?1", [source as i64])
         .map_err(sql_error)?;
+    tx.execute(
+        "DELETE FROM meta WHERE key = ?1",
+        [reader_key(source as i64)],
+    )
+    .map_err(sql_error)?;
     Ok(())
 }
 

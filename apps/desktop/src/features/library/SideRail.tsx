@@ -1,10 +1,11 @@
 import { CircuitBoard, Library } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-export type MainView = 'project' | 'library';
+/** `schematic` shows the start screen while no project is open. */
+export type MainView = 'schematic' | 'library';
 
 const ITEMS: { view: MainView; icon: typeof Library }[] = [
-  { view: 'project', icon: CircuitBoard },
+  { view: 'schematic', icon: CircuitBoard },
   { view: 'library', icon: Library },
 ];
 

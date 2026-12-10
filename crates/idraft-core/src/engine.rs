@@ -12,6 +12,7 @@ use crate::history::{History, HistorySnapshot, Origin};
 use crate::library::LibraryApi;
 use crate::model::{Change, Direction, Document, FORMAT_VERSION, Recorder, Target};
 use crate::registry::Registry;
+use crate::schematic::connectivity::Connectivity;
 
 pub use crate::registry::{Command, CommandInfo, CommandKind};
 
@@ -55,6 +56,59 @@ pub struct Session {
     pub(crate) doc: Option<Document>,
     pub(crate) path: Option<PathBuf>,
     pub(crate) history: History,
+    pub(crate) conn: ConnCache,
+    /// The last ERC run (for markers); not part of the document.
+    pub(crate) erc: Option<crate::schematic::erc::ErcReport>,
+}
+
+/// Schematic connectivity, solved lazily: edits are queued and applied on
+/// the next query, so commands that never ask pay nothing.
+#[derive(Debug)]
+pub(crate) struct ConnCache {
+    conn: Connectivity,
+    pending: Vec<Target>,
+    stale: bool,
+}
+
+impl Default for ConnCache {
+    fn default() -> Self {
+        Self {
+            conn: Connectivity::default(),
+            pending: Vec::new(),
+            stale: true,
+        }
+    }
+}
+
+impl ConnCache {
+    /// Queues what an edit changed.
+    pub(crate) fn note(&mut self, changed: &[Target]) {
+        if self.stale {
+            return;
+        }
+        self.pending.extend_from_slice(changed);
+        if self.pending.len() > 50_000 {
+            self.reset();
+        }
+    }
+
+    /// The document was replaced: solve from scratch next time.
+    pub(crate) fn reset(&mut self) {
+        self.stale = true;
+        self.pending.clear();
+    }
+
+    pub(crate) fn get(&mut self, doc: &Document) -> &Connectivity {
+        if self.stale {
+            self.conn = Connectivity::build(doc);
+            self.stale = false;
+            self.pending.clear();
+        } else if !self.pending.is_empty() {
+            let pending = std::mem::take(&mut self.pending);
+            self.conn.update(doc, &pending);
+        }
+        &self.conn
+    }
 }
 
 impl Session {
@@ -93,9 +147,15 @@ pub struct Ctx<'a> {
     /// Targets touched by non-recorded operations (undo, redo, rollback).
     pub(crate) touched: Vec<Target>,
     pub(crate) library: Option<&'a Arc<dyn LibraryApi>>,
+    pub(crate) viewer: Option<&'a Arc<dyn Viewer>>,
 }
 
 impl Ctx<'_> {
+    /// The window showing the project, if one is open.
+    pub fn viewer(&self) -> Option<&dyn Viewer> {
+        self.viewer.map(|v| v.as_ref())
+    }
+
     /// The component library service (`library_unavailable` when this
     /// engine runs without one).
     pub fn library(&self) -> Result<&dyn LibraryApi, CoreError> {
@@ -143,6 +203,13 @@ pub struct Engine {
     /// command is refused once with `transaction_aborted`.
     aborted: Option<Origin>,
     library: Option<Arc<dyn LibraryApi>>,
+    viewer: Option<Arc<dyn Viewer>>,
+}
+
+/// The window that shows the project to a person. Headless runs have none.
+pub trait Viewer: Send + Sync {
+    /// Highlights `ids` for `seconds`; false when nothing could show it.
+    fn highlight(&self, ids: &[crate::model::EntityId], seconds: u32) -> bool;
 }
 
 impl Default for Engine {
@@ -161,7 +228,14 @@ impl Engine {
             session: Session::default(),
             aborted: None,
             library: None,
+            viewer: None,
         }
+    }
+
+    /// Lets `view_*` commands show things in a window.
+    pub fn with_viewer(mut self, viewer: Arc<dyn Viewer>) -> Self {
+        self.viewer = Some(viewer);
+        self
     }
 
     /// Gives library commands their service.
@@ -214,6 +288,7 @@ impl Engine {
             changes: Vec::new(),
             touched: Vec::new(),
             library: self.library.as_ref(),
+            viewer: self.viewer.as_ref(),
         };
         match cmd.run(&mut ctx, params) {
             Ok(result) => {
@@ -221,6 +296,12 @@ impl Engine {
                 let mut changed = ctx.touched;
                 changed.extend(changes.iter().map(|c| c.target.clone()));
                 dedup(&mut changed);
+                if matches!(info.kind, CommandKind::File) {
+                    self.session.conn.reset();
+                    self.session.erc = None;
+                } else {
+                    self.session.conn.note(&changed);
+                }
                 self.session.history.record(info.id, origin, changes);
                 Ok(ExecOutput { result, changed })
             }
@@ -245,6 +326,7 @@ impl Engine {
             })?;
         let doc = self.session.doc.as_mut().ok_or_else(no_project)?;
         let touched = self.session.history.rollback(doc)?;
+        self.session.conn.note(&touched);
         if matches!(owner, Origin::Agent { .. }) {
             self.aborted = Some(owner);
         }
@@ -282,8 +364,15 @@ impl Engine {
             doc: s.doc,
             path: s.path,
             history: History::from_snapshot(s.history),
+            conn: ConnCache::default(),
+            erc: None,
         };
         Ok(())
+    }
+
+    /// The open project's document, read-only.
+    pub fn document(&self) -> Option<&Document> {
+        self.session.doc.as_ref()
     }
 
     pub fn state(&self) -> EngineState {

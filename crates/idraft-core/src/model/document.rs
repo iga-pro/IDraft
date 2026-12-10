@@ -2,8 +2,10 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::schematic::model as sch;
+
 /// Version of the on-disk project format written by this build.
-pub const FORMAT_VERSION: u32 = 1;
+pub const FORMAT_VERSION: u32 = 2;
 
 /// Project-level metadata.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,15 +36,66 @@ impl Default for EntityId {
     }
 }
 
-/// Anything stored in the document besides metadata. Variants are added by
-/// later stages (symbols, wires, footprints, tracks, ...).
+/// Anything stored in the document besides metadata. Later stages add
+/// board objects.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum Entity {
     /// Test-only entity used to exercise the generic store.
     #[cfg(test)]
-    Note { text: String },
+    Note {
+        text: String,
+    },
+    Sheet(sch::Sheet),
+    SheetSymbol(sch::SheetSymbol),
+    LibSymbol(sch::LibSymbol),
+    Symbol(sch::SymbolInstance),
+    Wire(sch::Wire),
+    Bus(sch::Wire),
+    Junction(sch::Junction),
+    NoConnect(sch::NoConnect),
+    BusEntry(sch::BusEntry),
+    Label(sch::Label),
+    Text(sch::Text),
+    SchematicSettings(sch::SchematicSettings),
+}
+
+impl Entity {
+    /// The sheet this object is drawn on, for objects that live on a sheet.
+    pub fn sheet(&self) -> Option<&EntityId> {
+        match self {
+            Entity::SheetSymbol(e) => Some(&e.sheet),
+            Entity::Symbol(e) => Some(&e.sheet),
+            Entity::Wire(e) | Entity::Bus(e) => Some(&e.sheet),
+            Entity::Junction(e) => Some(&e.sheet),
+            Entity::NoConnect(e) => Some(&e.sheet),
+            Entity::BusEntry(e) => Some(&e.sheet),
+            Entity::Label(e) => Some(&e.sheet),
+            Entity::Text(e) => Some(&e.sheet),
+            _ => None,
+        }
+    }
+
+    /// The `type` tag this entity has in files.
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            #[cfg(test)]
+            Entity::Note { .. } => "note",
+            Entity::Sheet(_) => "sheet",
+            Entity::SheetSymbol(_) => "sheet_symbol",
+            Entity::LibSymbol(_) => "lib_symbol",
+            Entity::Symbol(_) => "symbol",
+            Entity::Wire(_) => "wire",
+            Entity::Bus(_) => "bus",
+            Entity::Junction(_) => "junction",
+            Entity::NoConnect(_) => "no_connect",
+            Entity::BusEntry(_) => "bus_entry",
+            Entity::Label(_) => "label",
+            Entity::Text(_) => "text",
+            Entity::SchematicSettings(_) => "schematic_settings",
+        }
+    }
 }
 
 /// The whole project: metadata plus the entity store.

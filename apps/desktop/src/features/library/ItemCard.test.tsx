@@ -105,4 +105,25 @@ describe('ItemCard', () => {
     expect(screen.queryByTestId('model-fetch')).toBeNull();
     expect(screen.getByTestId('model-state').textContent).toContain('/m/R.step');
   });
+
+  it('places the part on the schematic with its value and footprint', () => {
+    const onPlace = vi.fn();
+    render(
+      <ItemCard
+        hit={partHit}
+        details={{
+          symbol: symbolDetails({ units: 2 }),
+          footprint: footprintDetails,
+          loading: false,
+        }}
+        fetching={null}
+        onFetchModel={() => {}}
+        onPlace={onPlace}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Place on schematic' }));
+    expect(onPlace).toHaveBeenCalledWith(
+      expect.objectContaining({ libId: partHit.symbol_id, units: 2 }),
+    );
+  });
 });

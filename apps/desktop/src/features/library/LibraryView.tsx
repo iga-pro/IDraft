@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { ItemKind } from '../../lib/ipc';
 import { libraryStore, useLibrary } from '../../stores/library';
 import { EmptyLibraries } from './EmptyLibraries';
+import type { PlaceSpec } from '../schematic/tools/place';
 import { ItemCard } from './ItemCard';
 import { hitKey, ResultList } from './ResultList';
 
@@ -23,7 +24,7 @@ export async function pickLibraryFolder() {
   if (typeof path === 'string') await libraryStore().getState().addFolder(path);
 }
 
-export function LibraryView() {
+export function LibraryView({ onPlace }: { onPlace?(spec: PlaceSpec): void } = {}) {
   const { t } = useTranslation();
   const store = libraryStore();
   const overview = useLibrary((s) => s.overview);
@@ -183,6 +184,7 @@ export function LibraryView() {
                 details={details}
                 fetching={fetching}
                 onFetchModel={(id) => void store.getState().fetchModel(id)}
+                onPlace={onPlace}
               />
             ) : (
               <p className="p-8 text-center text-[13px] text-ink-faint">

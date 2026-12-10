@@ -2,6 +2,7 @@ import { Circle, CircleCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useProject } from '../stores/project';
+import { saveStateOf } from './saveState';
 
 export function StatusBar({ version, children }: { version: string | null; children?: ReactNode }) {
   const { t } = useTranslation();
@@ -9,11 +10,19 @@ export function StatusBar({ version, children }: { version: string | null; child
 
   let saveState: ReactNode = null;
   if (project) {
-    if (project.dirty) {
+    const state = saveStateOf(project);
+    if (state === 'unsaved' || state === 'notSavedYet') {
       saveState = (
         <span data-testid="status-dirty" className="flex items-center gap-1.5 text-gold">
           <Circle size={8} fill="currentColor" />
-          {project.path ? t('project.unsaved') : t('project.notSavedYet')}
+          {t(`project.${state}`)}
+        </span>
+      );
+    } else if (state === 'noFile') {
+      saveState = (
+        <span data-testid="status-no-file" className="flex items-center gap-1.5">
+          <Circle size={8} />
+          {t('project.notSavedYet')}
         </span>
       );
     } else {

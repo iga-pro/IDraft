@@ -184,3 +184,36 @@ fn invalid_version_is_rejected() {
     }
     assert!(server.hits().is_empty());
 }
+
+#[test]
+fn official_indexed_by_an_older_reader_is_downloaded_again() {
+    let server = Server::start();
+    server.serve_official("10.0.8");
+    let (tmp, lib) = open(&server);
+    assert_eq!(install(&lib, None).state, JobState::Done);
+    let downloads = |s: &Server| s.hits().iter().filter(|h| h.ends_with(".tar.gz")).count();
+    assert_eq!(downloads(&server), 2);
+    let refresh = |lib: &Library| lib.wait(lib.refresh(None).unwrap(), WAIT);
+    assert_eq!(refresh(&lib).state, JobState::Done);
+    assert_eq!(
+        downloads(&server),
+        2,
+        "an up-to-date index is not fetched again"
+    );
+
+    // An index written by an IDraft that read KiCad files differently.
+    let conn = rusqlite::Connection::open(tmp.path().join("library.sqlite")).unwrap();
+    conn.execute("DELETE FROM meta WHERE key LIKE 'reader.%'", [])
+        .unwrap();
+    let st = refresh(&lib);
+    assert_eq!(st.state, JobState::Done, "{:?}", st.error);
+    assert!(st.skipped.is_empty(), "{:?}", st.skipped);
+    assert_eq!(downloads(&server), 4, "the same version is read again");
+    let sources = lib.list().unwrap().sources;
+    assert_eq!(sources.len(), 1, "{sources:?}");
+    assert_eq!(sources[0].version.as_deref(), Some("10.0.8"));
+    assert_eq!((sources[0].symbols, sources[0].footprints), (15, 8));
+
+    assert_eq!(refresh(&lib).state, JobState::Done);
+    assert_eq!(downloads(&server), 4);
+}

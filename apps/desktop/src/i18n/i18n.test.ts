@@ -3,6 +3,7 @@ import en from './locales/en.json';
 import ru from './locales/ru.json';
 import zh from './locales/zh-CN.json';
 import { ERROR_CODES } from '../lib/ipc';
+import { ERC_RULES } from '../features/schematic/ercRules';
 
 type Tree = { [k: string]: string | Tree };
 
@@ -59,6 +60,21 @@ describe('translations', () => {
 describe('error messages', () => {
   it('every error code has a translated message', () => {
     const missing = ERROR_CODES.filter((c) => !(`errors.${c}` in locales.en));
+    expect(missing).toEqual([]);
+  });
+});
+
+describe('ERC rules', () => {
+  it('every_rule_has_three_language_texts', () => {
+    const missing: string[] = [];
+    for (const rule of ERC_RULES) {
+      for (const part of ['title', 'why', 'fix']) {
+        for (const [lang, strings] of Object.entries(locales)) {
+          if (!strings[`erc.${rule}.${part}`]?.trim()) missing.push(`${lang}: erc.${rule}.${part}`);
+        }
+      }
+    }
+    expect(ERC_RULES).toHaveLength(12);
     expect(missing).toEqual([]);
   });
 });

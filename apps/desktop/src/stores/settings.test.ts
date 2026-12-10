@@ -47,10 +47,18 @@ describe('settings store', () => {
   });
 
   it('ignores invalid saved values', async () => {
-    const { backend } = memoryBackend({ theme: 'purple' as never, language: 'xx' as never });
+    const { backend } = memoryBackend({
+      theme: 'purple' as never,
+      language: 'xx' as never,
+      schematicKeys: 'emacs' as never,
+    });
     const store = createSettingsStore(backend, ['en-US']);
     await store.getState().load();
-    expect(store.getState()).toMatchObject({ theme: 'system', language: 'en' });
+    expect(store.getState()).toMatchObject({
+      theme: 'system',
+      language: 'en',
+      schematicKeys: 'blender',
+    });
   });
 
   it('setters update state and persist', async () => {
@@ -60,6 +68,7 @@ describe('settings store', () => {
     await store.getState().setTheme('dark');
     await store.getState().setLanguage('ru');
     await store.getState().acknowledgeFirstRun();
+    await store.getState().setSchematicKeys('kicad');
     expect(store.getState()).toMatchObject({
       theme: 'dark',
       language: 'ru',
@@ -70,6 +79,7 @@ describe('settings store', () => {
       language: 'ru',
       firstRunAcknowledged: true,
       recentProjects: [],
+      schematicKeys: 'kicad',
     });
   });
 

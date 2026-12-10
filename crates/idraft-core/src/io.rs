@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 use serde_json::{Value, json};
 
 use crate::error::{CoreError, ErrorCode};
-use crate::model::{Document, FORMAT_VERSION};
+use std::collections::BTreeMap;
+
+use crate::model::{Document, Entity, EntityId, FORMAT_VERSION};
 
 const FORMAT_TAG: &str = "idraft-project";
 
@@ -75,16 +77,69 @@ pub fn load(path: &Path) -> Result<Document, CoreError> {
     let value = migrate(value, version as u32)?;
     let meta = serde_json::from_value(value["meta"].clone())
         .map_err(|e| invalid(format!("bad project metadata: {e}")))?;
-    let entities = serde_json::from_value(value["entities"].clone())
+    let raw: BTreeMap<String, Value> = serde_json::from_value(value["entities"].clone())
         .map_err(|e| invalid(format!("bad project entities: {e}")))?;
-    Ok(Document { meta, entities })
+    let mut entities = BTreeMap::new();
+    for (id, v) in raw {
+        let e: Entity =
+            serde_json::from_value(v).map_err(|e| invalid(format!("entity {id}: {e}")))?;
+        entities.insert(EntityId(id), e);
+    }
+    let doc = Document { meta, entities };
+    validate(&doc)?;
+    Ok(doc)
+}
+
+/// Checks that every reference between entities resolves.
+pub fn validate(doc: &Document) -> Result<(), CoreError> {
+    let is = |id: &EntityId, want: fn(&Entity) -> bool| doc.entities.get(id).is_some_and(want);
+    let sheet = |e: &Entity| matches!(e, Entity::Sheet(_));
+    let mut settings = 0;
+    for (id, e) in &doc.entities {
+        let bad = |what: &str, target: &EntityId| {
+            invalid(format!(
+                "entity {} ({}): {what} {} does not exist",
+                id.0,
+                e.type_name(),
+                target.0
+            ))
+        };
+        if let Some(s) = e.sheet()
+            && !is(s, sheet)
+        {
+            return Err(bad("sheet", s));
+        }
+        match e {
+            Entity::Symbol(s) if !is(&s.lib, |e| matches!(e, Entity::LibSymbol(_))) => {
+                return Err(bad("library symbol", &s.lib));
+            }
+            Entity::SheetSymbol(s) if !is(&s.child, sheet) => {
+                return Err(bad("child sheet", &s.child));
+            }
+            Entity::Sheet(s) => {
+                if let Some(p) = &s.parent
+                    && !is(p, sheet)
+                {
+                    return Err(bad("parent sheet", p));
+                }
+            }
+            Entity::SchematicSettings(_) => settings += 1,
+            _ => {}
+        }
+    }
+    if settings > 1 {
+        return Err(invalid("more than one schematic_settings entity"));
+    }
+    Ok(())
 }
 
 /// Upgrades a parsed file from format `from` to [`FORMAT_VERSION`].
 /// Each future format bump adds one step here.
 pub fn migrate(value: Value, from: u32) -> Result<Value, CoreError> {
     match from {
-        1 => Ok(value),
+        // Version 1 had no entities; version 2 only adds entity types.
+        1 => migrate(value, 2),
+        2 => Ok(value),
         v => Err(invalid(format!("unknown format version {v}"))),
     }
 }

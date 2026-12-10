@@ -4,9 +4,10 @@ import { HelpMenu, type HelpItem } from '../components/HelpMenu';
 import { StatusBar } from '../components/StatusBar';
 import { Toaster } from '../components/Toast';
 import { TopBar } from '../components/TopBar';
-import { ProjectView } from '../features/project/ProjectView';
 import { JobProgress } from '../features/library/JobProgress';
 import { LibraryView } from '../features/library/LibraryView';
+import { ImportReportDialog, useImportReport } from '../features/schematic/ImportReport';
+import { SchematicView, type SchematicDialog } from '../features/schematic/SchematicView';
 import { SideRail, type MainView } from '../features/library/SideRail';
 import { AboutDialog } from '../features/about/AboutDialog';
 import { ConnectDialog } from '../features/connect/ConnectDialog';
@@ -28,9 +29,11 @@ import { setI18nLanguage } from '../i18n';
 import {
   abortTransaction,
   appInfo,
+  isCoreError,
   integrityStatus,
   isTampered,
   onCloseRequested,
+  onHighlight,
   onAgentActivity,
   onIntegrityChecked,
   onStateChanged,
@@ -42,12 +45,21 @@ import {
 import { agentStore } from '../stores/agent';
 import { libraryStore, useLibrary } from '../stores/library';
 import { projectStore, useProject } from '../stores/project';
+import { schematicStore } from '../stores/schematic';
 import { pushToast } from '../stores/toasts';
 import { useSettings } from '../stores/settings';
 import { watchTheme } from '../theme/theme';
 import { matchShortcut } from './shortcuts';
 
 const AGENT_POLL_MS = 10_000;
+
+function reportSchematicError(e: unknown) {
+  pushToast({
+    kind: 'error',
+    key: 'schematic.redrawFailed',
+    detail: isCoreError(e) ? e.message : String(e),
+  });
+}
 const NO_JOBS: never[] = [];
 
 export function App() {
@@ -66,7 +78,9 @@ export function App() {
   const [agentPanelOpen, setAgentPanelOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [reverting, setReverting] = useState(false);
-  const [view, setView] = useState<MainView>('project');
+  const [view, setView] = useState<MainView>('schematic');
+  const [schDialog, setSchDialog] = useState<SchematicDialog | null>(null);
+  const importReport = useImportReport((s) => s.report);
   const libraryJobs = useLibrary((s) => s.overview?.jobs ?? NO_JOBS);
   const transactionOwner = useProject((s) => s.state?.transaction_owner ?? null);
   const firstRunAcknowledged = useSettings((s) => s.firstRunAcknowledged);
@@ -93,7 +107,15 @@ export function App() {
     // Presence ("connected") fades after 2 minutes of silence; poll to notice.
     const poll = setInterval(() => void agents.getState().refresh(), AGENT_POLL_MS);
     const unlisteners = [
-      onStateChanged((e) => store.getState().setState(e.state)),
+      onStateChanged((e) => {
+        store.getState().setState(e.state);
+        const sch = schematicStore.getState();
+        void sch
+          .applyChanged(e.changed)
+          .then(() => sch.flashAgentChanges(e))
+          .catch(reportSchematicError);
+      }),
+      onHighlight((h) => schematicStore.getState().setHighlight(h.ids, h.seconds)),
       onAgentActivity((e) => agents.getState().push(e)),
       onCloseRequested(() => projectActions.closeWindow()),
       onIntegrityChecked(setVerdict),
@@ -121,10 +143,10 @@ export function App() {
       const has = projectStore().getState().state?.project != null;
       switch (action) {
         case 'new':
-          setView('project');
+          setView('schematic');
           return void projectActions.newProject();
         case 'open':
-          setView('project');
+          setView('schematic');
           return void projectActions.open();
         case 'save':
           return void (has && projectActions.save());
@@ -160,7 +182,22 @@ export function App() {
       />
       <div className="flex min-h-0 flex-1">
         <SideRail view={view} onChange={setView} />
-        {view === 'library' ? <LibraryView /> : hasProject ? <ProjectView /> : <StartScreen />}
+        {view === 'library' ? (
+          <LibraryView
+            onPlace={
+              hasProject
+                ? (place) => {
+                    schematicStore.getState().setTool('place', { place });
+                    setView('schematic');
+                  }
+                : undefined
+            }
+          />
+        ) : hasProject ? (
+          <SchematicView dialog={schDialog} onDialog={setSchDialog} />
+        ) : (
+          <StartScreen />
+        )}
       </div>
       <StatusBar version={info?.version ?? null}>
         <AgentIndicator
@@ -181,6 +218,37 @@ export function App() {
             description: t('connect.paletteDescription'),
             run: () => setConnectOpen(true),
           },
+          {
+            id: 'ui.import_kicad',
+            title: t('schematic.import.action'),
+            description: t('schematic.import.description'),
+            run: () => {
+              setView('schematic');
+              void projectActions.importKicad();
+            },
+          },
+          ...(hasProject
+            ? [
+                {
+                  id: 'ui.export_schematic',
+                  title: t('schematic.export.action'),
+                  description: t('schematic.export.description'),
+                  run: () => {
+                    setView('schematic');
+                    setSchDialog('export');
+                  },
+                },
+                {
+                  id: 'ui.annotate',
+                  title: t('schematic.annotate.title'),
+                  description: t('schematic.actions.annotateDescription'),
+                  run: () => {
+                    setView('schematic');
+                    setSchDialog('annotate');
+                  },
+                },
+              ]
+            : []),
         ]}
       />
       <ConnectDialog open={connectOpen} onClose={() => setConnectOpen(false)} />
@@ -199,6 +267,10 @@ export function App() {
         }}
       />
       <UnsavedDialog />
+      <ImportReportDialog
+        report={importReport}
+        onClose={() => useImportReport.setState({ report: null })}
+      />
       <AgentPanel
         open={agentPanelOpen}
         onClose={() => setAgentPanelOpen(false)}

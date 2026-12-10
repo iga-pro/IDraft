@@ -145,6 +145,19 @@ describe('schematic store', () => {
     expect(listCalls()).toBe(3);
   });
 
+  it('the first edit of an empty project shows the sheet it made', async () => {
+    let list: { sheets: unknown[] } = { sheets: [] };
+    const { d } = deps((id) => (id === 'sch_list_sheets' ? list : scene([chunk('R1')])));
+    const s = createSchematicStore(d);
+    await s.getState().loadSheet();
+    expect(s.getState().sheet).toBeNull();
+    // Placing a part makes the root sheet.
+    list = sheets;
+    await s.getState().applyChanged([ent('S'), ent('R1')]);
+    expect(s.getState().sheet).toBe('S');
+    expect(s.getState().chunks.has('R1')).toBe(true);
+  });
+
   it('agent_changes_flash', () => {
     vi.useFakeTimers();
     const { d } = deps(() => scene([]));

@@ -46,3 +46,28 @@ export function fit(box: Bbox, width: number, height: number, margin = 0.04): Vi
   const cy = (box.min[1] + box.max[1]) / 2;
   return { scale, x: cx - (width / 2) * (NM / scale), y: cy - (height / 2) * (NM / scale) };
 }
+
+/** An A4 sheet (297 × 210 mm): what an empty project shows. */
+const A4: Bbox = { min: [0, 0], max: [297 * NM, 210 * NM] };
+
+/**
+ * What "fit the sheet" shows: the sheet's frame, else everything drawn,
+ * else an A4 sheet (an empty project, before its first part).
+ */
+export function sheetBox(
+  chunks: Iterable<{ owner: string; bbox: Bbox }>,
+  sheet: string | null,
+): Bbox {
+  let frame: Bbox | null = null;
+  let all: Bbox | null = null;
+  for (const c of chunks) {
+    if (c.owner === `frame:${sheet}`) frame = c.bbox;
+    all = all
+      ? {
+          min: [Math.min(all.min[0], c.bbox.min[0]), Math.min(all.min[1], c.bbox.min[1])],
+          max: [Math.max(all.max[0], c.bbox.max[0]), Math.max(all.max[1], c.bbox.max[1])],
+        }
+      : c.bbox;
+  }
+  return frame ?? all ?? A4;
+}

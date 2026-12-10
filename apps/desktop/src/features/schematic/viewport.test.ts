@@ -7,6 +7,7 @@ import {
   worldToScreen,
   zoomAt,
   type Viewport,
+  sheetBox,
 } from './viewport';
 
 const MM = 1_000_000;
@@ -47,5 +48,22 @@ describe('viewport', () => {
     // An empty box does not produce NaN.
     const e = fit({ min: [0, 0], max: [0, 0] }, 1000, 800);
     expect(Number.isFinite(e.scale) && Number.isFinite(e.x)).toBe(true);
+  });
+});
+
+describe('sheetBox', () => {
+  const NM = 1_000_000;
+  const c = (owner: string, x0: number, x1: number) => ({
+    owner,
+    bbox: { min: [x0, 0] as [number, number], max: [x1, 10] as [number, number] },
+  });
+  it('is the frame of the sheet when it has one', () => {
+    expect(sheetBox([c('a', 0, 5), c('frame:S', 0, 100)], 'S')).toEqual(c('', 0, 100).bbox);
+  });
+  it('is everything drawn when there is no frame', () => {
+    expect(sheetBox([c('a', 0, 5), c('b', 20, 30)], 'S')).toEqual(c('', 0, 30).bbox);
+  });
+  it('an empty project shows an A4 sheet, ready for the first part', () => {
+    expect(sheetBox([], null)).toEqual({ min: [0, 0], max: [297 * NM, 210 * NM] });
   });
 });

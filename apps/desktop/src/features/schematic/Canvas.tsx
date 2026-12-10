@@ -1,7 +1,10 @@
-import { autoDetectRenderer, Container, type Renderer } from 'pixi.js';
+import { autoDetectRenderer, Container, Culler, type Renderer } from 'pixi.js';
+// The window's content security policy forbids eval; Pixi then needs its
+// eval-free shader and uniform code.
+import 'pixi.js/unsafe-eval';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { executeCommand, isCoreError, type Bbox } from '../../lib/ipc';
+import { executeCommand, isCoreError } from '../../lib/ipc';
 import { schematicStore, useSchematic } from '../../stores/schematic';
 import { useSettings } from '../../stores/settings';
 import { pushToast } from '../../stores/toasts';
@@ -12,9 +15,9 @@ import { EDIT_FIELD_EVENT } from './PropertiesPanel';
 import { childSheetOf, parentOf } from './SheetTree';
 import { anchorOf, copyItems, pasteCommands, type Clip } from './tools/clipboard';
 import {
+  activeFor,
   isToolAction,
   selectionCommand,
-  startTool,
   stepActive,
   type Active,
 } from './tools/controller';
@@ -29,7 +32,15 @@ import {
   type SceneGraph,
 } from './pixiScene';
 import { SCH_THEMES } from './theme';
-import { fit, pan, screenToWorld, worldToScreen, zoomAt, type Viewport } from './viewport';
+import {
+  fit,
+  pan,
+  screenToWorld,
+  sheetBox,
+  worldToScreen,
+  zoomAt,
+  type Viewport,
+} from './viewport';
 
 /** Pick distance on screen. */
 const HIT_PX = 5;
@@ -71,21 +82,6 @@ function useDocumentTheme(): Theme {
   return theme;
 }
 
-function boxOf(chunks: Iterable<{ owner: string; bbox: Bbox }>, sheet: string | null): Bbox | null {
-  let frame: Bbox | null = null;
-  let all: Bbox | null = null;
-  for (const c of chunks) {
-    if (c.owner === `frame:${sheet}`) frame = c.bbox;
-    all = all
-      ? {
-          min: [Math.min(all.min[0], c.bbox.min[0]), Math.min(all.min[1], c.bbox.min[1])],
-          max: [Math.max(all.max[0], c.bbox.max[0]), Math.max(all.max[1], c.bbox.max[1])],
-        }
-      : c.bbox;
-  }
-  return frame ?? all;
-}
-
 interface Live {
   renderer: Renderer;
   stage: Container;
@@ -105,7 +101,8 @@ interface Live {
 export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
   const { t } = useTranslation();
   const preset = useSettings((s) => s.schematicKeys);
-  const active = useRef<Active>(startTool('select', {}, null, []));
+  // The tool may have been picked while the canvas was hidden (Place on a card).
+  const active = useRef<Active>(activeFor(schematicStore.getState()));
   const toolOverlay = useRef<Overlay[]>([]);
   /** Wire ends that follow the dragged objects, by the drag they belong to. */
   const attached = useRef<{ key: string; ends: AttachedEnd[] }>({ key: '', ends: [] });
@@ -147,6 +144,8 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
       l.frame = null;
       const s = schematicStore.getState();
       applyViewport(l.graph, l.view);
+      // The camera, for tests and tools that map sheet points to the screen.
+      host.current?.setAttribute('data-view', `${l.view.x},${l.view.y},${l.view.scale}`);
       drawOverlay(
         l.graph,
         {
@@ -160,6 +159,12 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
           tool: overlayNow(),
         },
         SCH_THEMES[themeRef.current],
+      );
+      // Draw only what is on the screen: zoomed in, most of a big sheet is not.
+      Culler.shared.cull(
+        l.stage,
+        { x: 0, y: 0, width: l.renderer.screen.width, height: l.renderer.screen.height },
+        false,
       );
       l.renderer.render(l.stage);
       const next = toolOverlay.current.flatMap((o) => {
@@ -192,8 +197,7 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
     const el = host.current;
     if (!l || !el) return;
     const s = schematicStore.getState();
-    const box = boxOf(s.chunks.values(), s.sheet);
-    if (!box) return;
+    const box = sheetBox(s.chunks.values(), s.sheet);
     l.view = fit(box, el.clientWidth, el.clientHeight);
     if (s.sheet) l.views.set(s.sheet, l.view);
     redraw();
@@ -242,7 +246,8 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
       live.current = l;
 
       let lastVersion = -1;
-      let lastSheet: string | null = null;
+      // `undefined` until the first sync, so an empty project is fitted too.
+      let lastSheet: string | null | undefined = undefined;
       const onStore = () => {
         const s = schematicStore.getState();
         if (s.version !== lastVersion) {
@@ -297,7 +302,7 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
     () =>
       schematicStore.subscribe((s, prev) => {
         if (s.tool === prev.tool && s.toolArgs === prev.toolArgs && s.sheet === prev.sheet) return;
-        active.current = startTool(s.tool, s.toolArgs, s.sheet, [...s.selection]);
+        active.current = activeFor(s);
         toolOverlay.current = [];
         redraw();
       }),

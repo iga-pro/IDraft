@@ -89,6 +89,7 @@ export function SchematicView({
           </span>
           <div className="ml-auto flex items-center gap-1">
             <HeaderButton
+              testId="sch-erc"
               pressed={ercOpen}
               icon={<ShieldCheck size={15} />}
               label={t('schematic.actions.erc')}
@@ -188,6 +189,7 @@ function sheetPath(
 }
 
 function HeaderButton({
+  testId,
   icon,
   label,
   title,
@@ -195,6 +197,7 @@ function HeaderButton({
   badge,
   onClick,
 }: {
+  testId?: string;
   icon: React.ReactNode;
   label: string;
   title?: string;
@@ -205,6 +208,7 @@ function HeaderButton({
   return (
     <button
       type="button"
+      data-testid={testId}
       aria-pressed={pressed}
       title={title ?? label}
       onClick={onClick}

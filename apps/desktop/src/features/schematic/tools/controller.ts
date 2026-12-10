@@ -49,6 +49,16 @@ export function isToolAction(a: Action): boolean {
   return a === 'wire' || a === 'bus' || a in LABELS || a in SIMPLE;
 }
 
+/** The tool in hand for a store state: what the canvas starts with. */
+export function activeFor(s: {
+  tool: Tool;
+  toolArgs: ToolArgs;
+  sheet: string | null;
+  selection: Set<string>;
+}): Active {
+  return startTool(s.tool, s.toolArgs, s.sheet, [...s.selection]);
+}
+
 export function startTool(
   tool: Tool,
   args: ToolArgs,

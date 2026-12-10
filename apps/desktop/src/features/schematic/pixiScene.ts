@@ -201,6 +201,8 @@ export function syncChunks(
       let gr = byRole.get(p.role);
       if (!gr) {
         gr = new Graphics({ label: owner });
+        // Off-screen objects are skipped when a frame is drawn (see Canvas).
+        gr.cullable = true;
         byRole.set(p.role, gr);
         g.layers.get(p.role)!.addChild(gr);
       }

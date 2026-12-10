@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { anchorOf, copyItems, pasteCommands, type Clip } from './clipboard';
-import { selectionCommand, startTool, textNeeded } from './controller';
+import { activeFor, selectionCommand, startTool, textNeeded } from './controller';
 import { runCommands } from './run';
 import { simpleStart, simpleStep } from './simple';
 import type { Command, ToolEvent } from './types';
@@ -152,6 +152,24 @@ describe('controller', () => {
     expect(selectionCommand('mirror_x', ['R1'])?.params).toEqual({ ids: ['R1'], axis: 'x' });
     expect(selectionCommand('delete', ['R1', 'W1'])?.id).toBe('sch_delete');
     expect(selectionCommand('delete', [])).toBeNull();
+  });
+});
+
+describe('canvas start', () => {
+  it('canvas_starts_with_the_store_tool', () => {
+    // A tool picked while the canvas was not shown (Place on a library card)
+    // is the one the canvas starts with.
+    const place = { libId: 'Device:R', units: 1, properties: {} };
+    const a = activeFor({
+      tool: 'place',
+      toolArgs: { place },
+      sheet: 'S',
+      selection: new Set(['x']),
+    });
+    expect(a.kind).toBe('place');
+    expect(
+      activeFor({ tool: 'select', toolArgs: {}, sheet: null, selection: new Set() }).kind,
+    ).toBe('select');
   });
 });
 

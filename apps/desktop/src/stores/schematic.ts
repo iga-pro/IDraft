@@ -118,7 +118,11 @@ export function createSchematicStore(deps: SchematicDeps) {
 
       async applyChanged(changed) {
         const sheet = get().sheet;
-        if (sheet === null) return;
+        if (sheet === null) {
+          // An empty project gets its root sheet with the first edit.
+          if (changed.some((t) => t.kind === 'entity')) await loadSheet();
+          return;
+        }
         const owners = [...new Set(changed.flatMap((t) => (t.kind === 'entity' ? [t.id] : [])))];
         if (owners.length === 0) return;
         let scene: Scene;

@@ -172,6 +172,7 @@ export function ErcPanel({
           size="sm"
           variant="primary"
           className="ml-auto"
+          data-testid="erc-check"
           disabled={busy}
           onClick={() => void check()}
         >
@@ -182,14 +183,22 @@ export function ErcPanel({
       {!ran && violations.length === 0 ? (
         <p className="text-xs">{t('schematic.ercPanel.notRun')}</p>
       ) : shown.length === 0 ? (
-        <p className="text-xs">{t('schematic.ercPanel.clean')}</p>
+        <p data-testid="erc-clean" className="text-xs">
+          {t('schematic.ercPanel.clean')}
+        </p>
       ) : (
         <div className="flex min-h-0 flex-col gap-3 overflow-y-auto">
           {shown.map((g) => {
             const list = grouped.get(g)!;
             const name = t(`schematic.ercPanel.${g}`, { count: list.length });
             return (
-              <div key={g} role="group" aria-label={name} className="flex flex-col gap-1.5">
+              <div
+                key={g}
+                role="group"
+                aria-label={name}
+                data-testid={`erc-group-${g}`}
+                className="flex flex-col gap-1.5"
+              >
                 <h3
                   className={`text-xs font-semibold ${
                     g === 'error' ? 'text-danger' : g === 'warning' ? 'text-ink' : 'text-ink-faint'

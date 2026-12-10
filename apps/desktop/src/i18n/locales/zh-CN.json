@@ -285,8 +285,6 @@
     "saved": "已保存",
     "unsaved": "有未保存的更改",
     "notSavedYet": "尚未保存",
-    "editorsTitle": "编辑器即将推出",
-    "editorsBody": "原理图、电路板和 3D 编辑器将在后续阶段推出。目前可以新建、重命名、保存和打开项目，并撤销任意步骤。",
     "fileFilter": "IDraft 项目"
   },
   "unsaved": {
@@ -533,8 +531,8 @@
   },
   "library": {
     "rail": {
-      "project": "项目",
-      "library": "元件库"
+      "library": "元件库",
+      "schematic": "原理图"
     },
     "searchPlaceholder": "名称、数值和封装：电阻 10k 0603",
     "searchLabel": "搜索元件库",
@@ -659,5 +657,10 @@
       "why": "{{ref}} 没有封装，不会出现在电路板上。",
       "fix": "在元件的 Footprint 字段中选择封装。"
     }
+  },
+  "schematic": {
+    "canvas": "原理图图纸",
+    "noRenderer": "无法在此电脑上绘制原理图：{{detail}}",
+    "redrawFailed": "无法重绘原理图。"
   }
 }

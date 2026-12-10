@@ -452,3 +452,108 @@ export interface ModelFetch {
 export interface JobStarted {
   job_id: number;
 }
+
+// ---- Schematic scene (mirrors `idraft_render::scene` and the sch_* results) ----
+
+/** A point in nanometres, y down. */
+export type Pn = [number, number];
+
+export const ROLES = [
+  'frame',
+  'sheet_box',
+  'body_fill',
+  'body',
+  'wire',
+  'bus',
+  'junction',
+  'no_connect',
+  'pin',
+  'pin_name',
+  'pin_number',
+  'field',
+  'label',
+  'global_label',
+  'hier_label',
+  'power',
+  'sheet_pin',
+  'text',
+  'erc_error',
+  'erc_warning',
+  'highlight',
+] as const;
+
+/** What a primitive is; decides its colour and layer (later roles on top). */
+export type Role = (typeof ROLES)[number];
+
+export type SceneFill = 'none' | 'solid' | 'background';
+
+/** `["M", x, y]`, `["L", x, y]`, `["Q", cx, cy, x, y]`, `["C", …6]`, `["Z"]`. */
+export type PathCmd = [string, ...number[]];
+
+export type Prim =
+  | { k: 'line'; a: Pn; b: Pn; w: number; role: Role }
+  | { k: 'arc'; start: Pn; mid: Pn; end: Pn; w: number; role: Role }
+  | { k: 'circle'; c: Pn; r: number; w: number; fill: SceneFill; role: Role }
+  | { k: 'rect'; a: Pn; b: Pn; w: number; fill: SceneFill; role: Role }
+  | { k: 'poly'; pts: Pn[]; w: number; fill: SceneFill; role: Role }
+  | { k: 'path'; d: PathCmd[]; w: number; fill: SceneFill; role: Role };
+
+export interface Bbox {
+  min: Pn;
+  max: Pn;
+}
+
+/** The primitives of one object; `owner` is its id, or `frame:<sheet>`. */
+export interface Chunk {
+  owner: string;
+  bbox: Bbox;
+  prims: Prim[];
+}
+
+export interface Scene {
+  bbox: Bbox;
+  chunks: Chunk[];
+}
+
+export type Frame = 'A4' | 'A3' | 'A2' | 'Letter';
+
+export interface SheetInfo {
+  id: string;
+  name: string;
+  page: number;
+  parent: string | null;
+  /** 0 for the root sheet. */
+  depth: number;
+  frame: Frame;
+}
+
+export type ErcLevel = 'error' | 'warning' | 'off';
+
+export interface Violation {
+  id: string;
+  rule: string;
+  level: ErcLevel;
+  sheet: string;
+  /** Millimetres. */
+  at: [number, number];
+  objects: string[];
+  message: string;
+  params: Record<string, string>;
+  excluded: boolean;
+}
+
+export interface ErcReport {
+  errors: number;
+  warnings: number;
+  violations: Violation[];
+}
+
+/** The window shows these objects for a while (`view_highlight`). */
+export interface HighlightRequest {
+  ids: string[];
+  seconds: number;
+}
+
+export function onHighlight(cb: (h: HighlightRequest) => void): Promise<UnlistenFn> {
+  return listen<HighlightRequest>('highlight', (event) => cb(event.payload));
+}

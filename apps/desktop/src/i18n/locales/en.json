@@ -285,8 +285,6 @@
     "saved": "Saved",
     "unsaved": "Unsaved changes",
     "notSavedYet": "Not saved yet",
-    "editorsTitle": "The editors are on their way",
-    "editorsBody": "Schematic, board and 3D editors arrive in the next stages. Today you can create, rename, save and open projects, and undo any step.",
     "fileFilter": "IDraft project"
   },
   "unsaved": {
@@ -533,8 +531,8 @@
   },
   "library": {
     "rail": {
-      "project": "Project",
-      "library": "Libraries"
+      "library": "Libraries",
+      "schematic": "Schematic"
     },
     "searchPlaceholder": "Name, value and package: resistor 10k 0603",
     "searchLabel": "Search the libraries",
@@ -659,5 +657,10 @@
       "why": "{{ref}} has no footprint, so it will not appear on the board.",
       "fix": "Choose a footprint in the part's Footprint field."
     }
+  },
+  "schematic": {
+    "canvas": "Schematic sheet",
+    "noRenderer": "The schematic cannot be drawn on this computer: {{detail}}",
+    "redrawFailed": "The schematic could not be redrawn."
   }
 }

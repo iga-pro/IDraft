@@ -4,9 +4,9 @@ import { HelpMenu, type HelpItem } from '../components/HelpMenu';
 import { StatusBar } from '../components/StatusBar';
 import { Toaster } from '../components/Toast';
 import { TopBar } from '../components/TopBar';
-import { ProjectView } from '../features/project/ProjectView';
 import { JobProgress } from '../features/library/JobProgress';
 import { LibraryView } from '../features/library/LibraryView';
+import { SchematicView } from '../features/schematic/SchematicView';
 import { SideRail, type MainView } from '../features/library/SideRail';
 import { AboutDialog } from '../features/about/AboutDialog';
 import { ConnectDialog } from '../features/connect/ConnectDialog';
@@ -28,9 +28,11 @@ import { setI18nLanguage } from '../i18n';
 import {
   abortTransaction,
   appInfo,
+  isCoreError,
   integrityStatus,
   isTampered,
   onCloseRequested,
+  onHighlight,
   onAgentActivity,
   onIntegrityChecked,
   onStateChanged,
@@ -42,12 +44,21 @@ import {
 import { agentStore } from '../stores/agent';
 import { libraryStore, useLibrary } from '../stores/library';
 import { projectStore, useProject } from '../stores/project';
+import { schematicStore } from '../stores/schematic';
 import { pushToast } from '../stores/toasts';
 import { useSettings } from '../stores/settings';
 import { watchTheme } from '../theme/theme';
 import { matchShortcut } from './shortcuts';
 
 const AGENT_POLL_MS = 10_000;
+
+function reportSchematicError(e: unknown) {
+  pushToast({
+    kind: 'error',
+    key: 'schematic.redrawFailed',
+    detail: isCoreError(e) ? e.message : String(e),
+  });
+}
 const NO_JOBS: never[] = [];
 
 export function App() {
@@ -66,7 +77,7 @@ export function App() {
   const [agentPanelOpen, setAgentPanelOpen] = useState(false);
   const [connectOpen, setConnectOpen] = useState(false);
   const [reverting, setReverting] = useState(false);
-  const [view, setView] = useState<MainView>('project');
+  const [view, setView] = useState<MainView>('schematic');
   const libraryJobs = useLibrary((s) => s.overview?.jobs ?? NO_JOBS);
   const transactionOwner = useProject((s) => s.state?.transaction_owner ?? null);
   const firstRunAcknowledged = useSettings((s) => s.firstRunAcknowledged);
@@ -93,7 +104,11 @@ export function App() {
     // Presence ("connected") fades after 2 minutes of silence; poll to notice.
     const poll = setInterval(() => void agents.getState().refresh(), AGENT_POLL_MS);
     const unlisteners = [
-      onStateChanged((e) => store.getState().setState(e.state)),
+      onStateChanged((e) => {
+        store.getState().setState(e.state);
+        void schematicStore.getState().applyChanged(e.changed).catch(reportSchematicError);
+      }),
+      onHighlight((h) => schematicStore.getState().setHighlight(h.ids, h.seconds)),
       onAgentActivity((e) => agents.getState().push(e)),
       onCloseRequested(() => projectActions.closeWindow()),
       onIntegrityChecked(setVerdict),
@@ -121,10 +136,10 @@ export function App() {
       const has = projectStore().getState().state?.project != null;
       switch (action) {
         case 'new':
-          setView('project');
+          setView('schematic');
           return void projectActions.newProject();
         case 'open':
-          setView('project');
+          setView('schematic');
           return void projectActions.open();
         case 'save':
           return void (has && projectActions.save());
@@ -160,7 +175,7 @@ export function App() {
       />
       <div className="flex min-h-0 flex-1">
         <SideRail view={view} onChange={setView} />
-        {view === 'library' ? <LibraryView /> : hasProject ? <ProjectView /> : <StartScreen />}
+        {view === 'library' ? <LibraryView /> : hasProject ? <SchematicView /> : <StartScreen />}
       </div>
       <StatusBar version={info?.version ?? null}>
         <AgentIndicator

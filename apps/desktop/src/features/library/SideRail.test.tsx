@@ -9,8 +9,8 @@ afterEach(cleanup);
 describe('SideRail', () => {
   it('marks the current view and switches', () => {
     const onChange = vi.fn();
-    render(<SideRail view="project" onChange={onChange} />);
-    expect(screen.getByTestId('rail-project').getAttribute('aria-current')).toBe('page');
+    render(<SideRail view="schematic" onChange={onChange} />);
+    expect(screen.getByTestId('rail-schematic').getAttribute('aria-current')).toBe('page');
     expect(screen.getByTestId('rail-library').getAttribute('aria-current')).toBeNull();
     fireEvent.click(screen.getByTestId('rail-library'));
     expect(onChange).toHaveBeenCalledWith('library');

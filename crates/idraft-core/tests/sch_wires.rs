@@ -147,6 +147,25 @@ fn expand_bus_forms() {
 }
 
 #[test]
+fn expand_bus_reads_kicad_group_syntax() {
+    let s = |v: &[&str]| Some(v.iter().map(|x| x.to_string()).collect::<Vec<_>>());
+    // KiCad accepts commas between members.
+    assert_eq!(
+        expand_bus("SPI{SCK, MOSI, MISO}"),
+        s(&["SPI.SCK", "SPI.MOSI", "SPI.MISO"])
+    );
+    // ~{…}, ^{…} and _{…} are text formatting, not a group.
+    assert_eq!(expand_bus("~{RESET}"), None);
+    assert_eq!(expand_bus("V_{CC}"), None);
+    assert_eq!(
+        expand_bus("SWD{~{RESET}, SWDIO}"),
+        s(&["SWD.~{RESET}", "SWD.SWDIO"])
+    );
+    assert_eq!(expand_bus("~{EN}{A B}"), s(&["~{EN}.A", "~{EN}.B"]));
+    assert_eq!(expand_bus("A B{C}"), None);
+}
+
+#[test]
 fn expand_bus_with_aliases() {
     let s = |v: &[&str]| Some(v.iter().map(|x| x.to_string()).collect::<Vec<_>>());
     let aliases = std::collections::BTreeMap::from([(

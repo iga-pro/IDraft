@@ -495,3 +495,99 @@ fn slash_in_a_label_is_the_same_as_its_escape() {
     assert_eq!(pins(n), ["R1.1", "R2.1"]);
     assert_eq!(n.name, "/VPP{slash}MCLR");
 }
+
+/// Two child sheets, each with a group bus `bus` through a sheet pin,
+/// a hierarchical label for it and a resistor on `member` (a local or
+/// global label); a root bus joins the two sheet pins.
+fn two_bus_sheets(b: &mut B, sheets: [(&str, &str, &str, LabelKind, &str); 2]) {
+    let root = b.root.clone();
+    let (a, c) = (p(100.0, 22.54), p(100.0, 30.48));
+    b.bus_on(&root, a, p(80.0, 22.54));
+    b.bus_on(&root, p(80.0, 22.54), p(80.0, 30.48));
+    b.bus_on(&root, p(80.0, 30.48), c);
+    for ((name, bus, reference, kind, member), at) in sheets.into_iter().zip([a, c]) {
+        let child = b.child(name, &[(bus, at)]);
+        b.bus_on(&child, p(10.16, 10.16), p(30.48, 10.16));
+        b.label_on(&child, LabelKind::Hierarchical, bus, p(10.16, 10.16));
+        b.sym(&child, "Basic:R", reference, "1k", p(50.8, 50.8));
+        b.label_on(&child, kind, member, p(50.8, 46.99));
+    }
+}
+
+#[test]
+fn group_buses_join_members_by_their_own_name() {
+    // KiCad matches group bus members by the name after the prefix, so
+    // `I2C{SCL, SDA}` and `I2C_54{SCL, SDA}` on one bus share `SCL`.
+    let mut b = B::new();
+    two_bus_sheets(
+        &mut b,
+        [
+            ("Conn", "I2C{SCL, SDA}", "R1", LabelKind::Local, "I2C.SCL"),
+            (
+                "Mcu",
+                "I2C_54{SCL, SDA}",
+                "R2",
+                LabelKind::Local,
+                "I2C_54.SCL",
+            ),
+        ],
+    );
+    let nets = solve(&b);
+    let n = net_with(&nets, "R1.1");
+    assert_eq!(pins(n), ["R1.1", "R2.1"]);
+    assert_eq!(n.name, "/Conn/I2C.SCL");
+}
+
+#[test]
+fn bus_member_takes_the_name_of_its_bus() {
+    // A net on a bus member is named after the bus's strongest label (here
+    // the hierarchical labels, as the root bus has only sheet pins), even
+    // over a local label of a shallower sheet.
+    let mut b = B::new();
+    two_bus_sheets(
+        &mut b,
+        [
+            ("Dbg", "SWD{RST CLK}", "R1", LabelKind::Local, "SWD.RST"),
+            ("Mcu", "SWD{RST CLK}", "R2", LabelKind::Local, "SWD.RST"),
+        ],
+    );
+    b.r("R9", p(50.8, 50.8));
+    b.label(LabelKind::Local, "SWD.RST", p(50.8, 46.99));
+    let nets = solve(&b);
+    let n = net_with(&nets, "R9.1");
+    assert_eq!(pins(n), ["R1.1", "R2.1", "R9.1"]);
+    assert_eq!(n.name, "/Dbg/SWD.RST");
+}
+
+#[test]
+fn global_label_on_a_bus_member_keeps_its_name() {
+    let mut b = B::new();
+    two_bus_sheets(
+        &mut b,
+        [
+            ("Dbg", "SWD{RST CLK}", "R1", LabelKind::Local, "SWD.RST"),
+            ("Mcu", "SWD{RST CLK}", "R2", LabelKind::Local, "SWD.RST"),
+        ],
+    );
+    b.r("R9", p(50.8, 50.8));
+    b.label(LabelKind::Local, "SWD.RST", p(50.8, 46.99));
+    b.label(LabelKind::Global, "RESET", p(50.8, 46.99));
+    let nets = solve(&b);
+    assert_eq!(net_with(&nets, "R9.1").name, "RESET");
+}
+
+#[test]
+fn local_label_joins_a_power_net_of_its_name_on_its_sheet() {
+    // KiCad joins a local label to the power symbols of the same name on
+    // its sheet (openair-max names a GND symbol `BAT-` and labels `BAT-`).
+    let mut b = B::new();
+    let root = b.root.clone();
+    b.r("R1", p(50.8, 50.8));
+    b.sym(&root, "power:GND", "#PWR01", "BAT-", p(50.8, 54.61));
+    b.r("R2", p(101.6, 50.8));
+    b.label(LabelKind::Local, "BAT-", p(101.6, 54.61));
+    let nets = solve(&b);
+    let n = net_with(&nets, "R2.2");
+    assert_eq!(pins(n), ["R1.2", "R2.2"]);
+    assert_eq!(n.name, "BAT-");
+}

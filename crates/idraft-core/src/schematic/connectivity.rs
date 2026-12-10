@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use schemars::JsonSchema;
 use serde::Serialize;
 
-use super::bus::expand_bus_with;
+use super::bus::{BusMembers, bus_members_with, expand_bus_with};
 use super::geom::{lib_of, on_interior, unit_count, unit_matches};
 use super::model::LabelKind;
 use super::units::{Nm, Pt};
@@ -697,32 +697,99 @@ impl Connectivity {
                     if let Some(name) = &p.power_net {
                         let kid = key(Key::Global(name.clone()), &mut uf);
                         uf.union(me, kid);
+                        // KiCad: a label of the power's name on its sheet
+                        // is on the power net.
+                        let local = key(Key::Local(s.clone(), name.clone()), &mut uf);
+                        uf.union(me, local);
                     }
                 }
             }
         }
-        // Sheet pins ↔ hierarchical labels of the child sheet.
-        for (parent, g) in &self.sheets {
+        // Sheet pins ↔ hierarchical labels of the child sheet, and the
+        // members of everything on one bus joined as KiCad pairs them: each
+        // label's and sheet pin's members meet those of the bus's driver,
+        // its strongest label (else its first sheet pin).
+        let mut bus_drivers: Vec<(usize, Cand, MemberNames)> = Vec::new();
+        for (sheet, g) in &self.sheets {
+            let (path, depth) = paths.get(sheet).cloned().unwrap_or_else(|| ("/".into(), 0));
             for (k, sub) in g.subnets.iter().enumerate() {
+                let me = pos[&(sheet.clone(), k)];
+                let mut entries: Vec<BusEntry> = Vec::new();
+                for (_, kind, text) in sub.labels.iter().filter(|_| sub.bus) {
+                    let Some(bus) = bus_members_with(text, &aliases) else {
+                        continue;
+                    };
+                    let cand = match kind {
+                        LabelKind::Global => (CLASS_GLOBAL, 0, text.clone()),
+                        LabelKind::Local => (CLASS_LOCAL, depth, format!("{path}{text}")),
+                        LabelKind::Hierarchical => (CLASS_HIER, depth, format!("{path}{text}")),
+                    };
+                    let keys = bus
+                        .members
+                        .iter()
+                        .map(|m| key(Key::Local(sheet.clone(), m.net.clone()), &mut uf))
+                        .collect();
+                    entries.push((Some((cand, *kind)), bus, keys));
+                }
+                let labelled = !entries.is_empty();
                 for (bx, name) in &sub.sheet_pins {
                     let Some(Entity::SheetSymbol(b)) = doc.entities.get(bx) else {
                         continue;
                     };
-                    let me = pos[&(parent.clone(), k)];
                     let kid = key(Key::Local(b.child.clone(), name.clone()), &mut uf);
                     uf.union(me, kid);
-                    if let Some(child_members) = expand_bus(name) {
-                        let parent_members = sub
-                            .labels
-                            .iter()
-                            .find_map(|(_, _, t)| expand_bus(t))
-                            .unwrap_or_else(|| child_members.clone());
-                        for (cm, pm) in child_members.into_iter().zip(parent_members) {
-                            let a = key(Key::Local(b.child.clone(), cm), &mut uf);
-                            let c = key(Key::Local(parent.clone(), pm), &mut uf);
+                    let Some(bus) = bus_members_with(name, &aliases) else {
+                        continue;
+                    };
+                    let mut keys = Vec::new();
+                    for m in &bus.members {
+                        let a = key(Key::Local(b.child.clone(), m.net.clone()), &mut uf);
+                        if !labelled {
+                            // An unlabelled bus carries the pin's members
+                            // by name, for labels on its bus entries.
+                            let c = key(Key::Local(sheet.clone(), m.net.clone()), &mut uf);
                             uf.union(a, c);
                         }
+                        keys.push(a);
                     }
+                    entries.push((None, bus, keys));
+                }
+                let Some(d) = entries
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, e)| e.0.as_ref().map(|c| (&c.0, i)))
+                    .min()
+                    .map(|(_, i)| i)
+                    .or((!entries.is_empty()).then_some(0))
+                else {
+                    continue;
+                };
+                let (driver, dbus, dkeys) = &entries[d];
+                for (i, (_, bus, keys)) in entries.iter().enumerate() {
+                    if i == d {
+                        continue;
+                    }
+                    for (m, &a) in bus.members.iter().zip(keys) {
+                        let found = dbus.members.iter().position(|dm| dbus.pairs(bus, dm, m));
+                        if let Some(j) = found {
+                            uf.union(a, dkeys[j]);
+                        }
+                    }
+                }
+                if let Some((cand, kind)) = driver {
+                    let names = dbus
+                        .members
+                        .iter()
+                        .zip(dkeys)
+                        .map(|(m, &a)| {
+                            let name = match kind {
+                                LabelKind::Global => m.net.clone(),
+                                _ => format!("{path}{}", m.net),
+                            };
+                            (a, name)
+                        })
+                        .collect();
+                    bus_drivers.push((me, cand.clone(), names));
                 }
             }
         }
@@ -734,6 +801,28 @@ impl Connectivity {
         let mut extra: HashMap<usize, Vec<Cand>> = HashMap::new();
         for (node, cand) in member_names {
             extra.entry(uf.find(node)).or_default().push(cand);
+        }
+        // KiCad names a bus member's net after the member of its bus, the
+        // bus named by its strongest label across the hierarchy.
+        let mut best_bus: HashMap<usize, (Cand, MemberNames)> = HashMap::new();
+        for (me, cand, names) in bus_drivers {
+            let slot = best_bus
+                .entry(uf.find(me))
+                .or_insert_with(|| (cand.clone(), names.clone()));
+            if cand < slot.0 {
+                *slot = (cand, names);
+            }
+        }
+        let mut forced: HashMap<usize, (Cand, String)> = HashMap::new();
+        for (cand, names) in best_bus.into_values() {
+            for (node, name) in names {
+                let slot = forced
+                    .entry(uf.find(node))
+                    .or_insert_with(|| (cand.clone(), name.clone()));
+                if cand < slot.0 {
+                    *slot = (cand.clone(), name);
+                }
+            }
         }
         self.groups.clear();
         self.group_of.clear();
@@ -749,6 +838,7 @@ impl Connectivity {
                 &subs,
                 &paths,
                 extra.get(&root).map(Vec::as_slice).unwrap_or(&[]),
+                forced.get(&root).map(|(_, n)| n.as_str()),
             );
             let gi = self.groups.len();
             for m in &members {
@@ -890,6 +980,11 @@ fn sheet_paths(doc: &Document) -> HashMap<EntityId, (String, usize)> {
 
 /// A name a net could take: `(class, sheet depth, name)`, best first.
 type Cand = (u8, usize, String);
+/// Bus member key nodes with the names they give their nets.
+type MemberNames = Vec<(usize, String)>;
+/// A label (with its candidate name) or sheet pin on a bus: its members
+/// and their key nodes.
+type BusEntry = (Option<(Cand, LabelKind)>, BusMembers, Vec<usize>);
 const CLASS_POWER: u8 = 0;
 const CLASS_GLOBAL: u8 = 1;
 const CLASS_LOCAL: u8 = 2;
@@ -898,10 +993,13 @@ const CLASS_HIER: u8 = 3;
 /// Name and aliases, after KiCad: power, then global, local, hierarchical
 /// labels (shallower sheets first), bus members named by bus labels
 /// (`extra`) among them; without labels `Net-(R1-Pad1)` or a pin's name.
+/// A net on a bus member takes the member's name (`bus_member`) unless a
+/// power or global name is on it.
 fn name_group(
     subs: &[(&EntityId, &Subnet)],
     paths: &HashMap<EntityId, (String, usize)>,
     extra: &[Cand],
+    bus_member: Option<&str>,
 ) -> (String, Vec<String>) {
     let mut cands: Vec<Cand> = extra.to_vec();
     let mut pins: Vec<&PinRef> = Vec::new();
@@ -927,6 +1025,10 @@ fn name_group(
     // Like KiCad, equal candidates compare as plain strings (`R10` < `R2`).
     cands.sort();
     let mut names: Vec<String> = Vec::new();
+    // A bus member's name gives way only to power and global names.
+    if let Some(m) = bus_member.filter(|_| cands.first().is_none_or(|c| c.0 > CLASS_GLOBAL)) {
+        names.push(m.to_string());
+    }
     for (_, _, n) in cands {
         if !names.contains(&n) {
             names.push(n);

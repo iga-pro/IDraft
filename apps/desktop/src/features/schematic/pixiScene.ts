@@ -14,6 +14,7 @@ import {
 } from '../../lib/ipc';
 import { arcPoints } from './hitTest';
 import { toPixi, type Rgba, type SchTheme } from './theme';
+import type { Overlay } from './tools/types';
 import type { Viewport } from './viewport';
 
 const NM = 1_000_000;
@@ -218,6 +219,8 @@ export interface OverlayState {
   sheet: string | null;
   /** Pixels per millimetre: outlines stay the same on screen at any zoom. */
   scale: number;
+  /** What the tool in hand shows (millimetres); its text is drawn by the page. */
+  tool?: Overlay[];
 }
 
 function outline(o: Graphics, chunk: Chunk, rgba: Rgba, px: number, nmPerPx: number) {
@@ -257,5 +260,26 @@ export function drawOverlay(g: SceneGraph, s: OverlayState, theme: SchTheme): vo
     const rgba = v.level === 'error' ? theme.roles.erc_error : theme.roles.erc_warning;
     o.poly([x, y - r, x + r * 0.87, y + r / 2, x - r * 0.87, y + r / 2]);
     o.fill({ ...toPixi(rgba), alpha: 0.85 });
+  }
+  const at = ([x, y]: [number, number]): [number, number] => [(x * NM) / U, (y * NM) / U];
+  const stroke = { ...toPixi(theme.roles.wire), width: (2 * nmPerPx) / U };
+  for (const t of s.tool ?? []) {
+    if (t.k === 'line') {
+      o.moveTo(...at(t.a)).lineTo(...at(t.b));
+      o.stroke(stroke);
+    } else if (t.k === 'box') {
+      const [ax, ay] = at(t.a);
+      const [bx, by] = at(t.b);
+      o.rect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
+      o.stroke(stroke);
+    } else if (t.k === 'cross') {
+      const [x, y] = at(t.at);
+      const r = (6 * nmPerPx) / U;
+      o.moveTo(x - r, y)
+        .lineTo(x + r, y)
+        .moveTo(x, y - r)
+        .lineTo(x, y + r);
+      o.stroke(stroke);
+    }
   }
 }

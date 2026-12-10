@@ -1,10 +1,11 @@
-import { Box, Download } from 'lucide-react';
+import { Box, Download, PenTool } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { ExternalLink } from '../../components/ExternalLink';
 import type { FootprintDetails, SearchHit, SymbolDetails, SymbolPin } from '../../lib/ipc';
 import type { LibraryDetails } from '../../stores/library';
+import { specOf, type PlaceSpec } from '../schematic/tools/place';
 import { Preview } from './Preview';
 
 /** Only web links open from a card: a library can put anything in `Datasheet`. */
@@ -93,11 +94,14 @@ export function ItemCard({
   details,
   fetching,
   onFetchModel,
+  onPlace,
 }: {
   hit: SearchHit;
   details: LibraryDetails;
   fetching: string | null;
   onFetchModel(footprintId: string): void;
+  /** Puts the part (with the hit's value and footprint) on the schematic. */
+  onPlace?(spec: PlaceSpec): void;
 }) {
   const { t } = useTranslation();
   const [viewIndex, setViewIndex] = useState(0);
@@ -127,6 +131,7 @@ export function ItemCard({
     : footprint?.footprint.attributes.includes('through_hole')
       ? t('library.card.tht')
       : null;
+  const spec = symbol ? specOf(hit, symbol.views) : null;
   const pending = (text: string) => (
     <span className="px-6 text-center text-xs text-ink-faint">{text}</span>
   );
@@ -152,6 +157,18 @@ export function ItemCard({
           {[hit.symbol_id, hit.footprint_id].filter(Boolean).join('  +  ')}
         </p>
         {description && <p className="mt-2 max-w-prose text-[13px] text-ink-soft">{description}</p>}
+        {onPlace && spec && (
+          <div className="mt-3">
+            <Button
+              size="sm"
+              data-testid="card-place"
+              icon={<PenTool size={14} />}
+              onClick={() => onPlace(spec)}
+            >
+              {t('library.card.place')}
+            </Button>
+          </div>
+        )}
       </header>
 
       <div className="grid grid-cols-2 gap-3">

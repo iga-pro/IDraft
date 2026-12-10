@@ -128,3 +128,16 @@ export function hitTest(
   }
   return best?.owner ?? null;
 }
+
+/** Whether a pin ends at `p` (nm): where a wire being drawn stops. */
+export function pinEndAt(chunks: Iterable<Chunk>, p: Pn): boolean {
+  const near = (q: Pn) => Math.abs(q[0] - p[0]) < 1000 && Math.abs(q[1] - p[1]) < 1000;
+  for (const c of chunks) {
+    const { min, max } = c.bbox;
+    if (p[0] < min[0] || p[0] > max[0] || p[1] < min[1] || p[1] > max[1]) continue;
+    for (const q of c.prims) {
+      if (q.role === 'pin' && q.k === 'line' && (near(q.a) || near(q.b))) return true;
+    }
+  }
+  return false;
+}

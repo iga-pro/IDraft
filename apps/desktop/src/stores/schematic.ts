@@ -8,14 +8,13 @@ import {
   type Target,
   type Violation,
 } from '../lib/ipc';
-import type { Action } from '../features/schematic/keymaps';
+import type { Tool, ToolArgs } from '../features/schematic/tools/controller';
 
 export interface SchematicDeps {
   execute(id: string, params: object): Promise<unknown>;
 }
 
-/** The tool in hand: `select`, or an editing action of the keymaps. */
-export type Tool = 'select' | Action;
+export type { Tool, ToolArgs };
 
 export interface SchematicState {
   /** The shown sheet; `null` while nothing is loaded or the project has no sheets. */
@@ -28,6 +27,8 @@ export interface SchematicState {
   selection: Set<string>;
   hover: string | null;
   tool: Tool;
+  /** What the tool needs: the part to place, the label text, … */
+  toolArgs: ToolArgs;
   violations: Violation[];
   /** Objects shown highlighted for a while (`view_highlight`, ERC). */
   highlight: Set<string>;
@@ -40,7 +41,7 @@ export interface SchematicState {
   clear(): void;
   select(ids: Iterable<string>): void;
   setHover(id: string | null): void;
-  setTool(tool: Tool): void;
+  setTool(tool: Tool, args?: ToolArgs): void;
   setViolations(violations: Violation[]): void;
   setHighlight(ids: string[], seconds: number): void;
 }
@@ -93,6 +94,7 @@ export function createSchematicStore(deps: SchematicDeps) {
       selection: new Set(),
       hover: null,
       tool: 'select',
+      toolArgs: {},
       violations: [],
       highlight: new Set(),
 
@@ -154,8 +156,8 @@ export function createSchematicStore(deps: SchematicDeps) {
         if (get().hover !== id) set({ hover: id });
       },
 
-      setTool(tool) {
-        set({ tool });
+      setTool(tool, args = {}) {
+        set({ tool, toolArgs: args });
       },
 
       setViolations(violations) {

@@ -175,7 +175,22 @@ export function App() {
       />
       <div className="flex min-h-0 flex-1">
         <SideRail view={view} onChange={setView} />
-        {view === 'library' ? <LibraryView /> : hasProject ? <SchematicView /> : <StartScreen />}
+        {view === 'library' ? (
+          <LibraryView
+            onPlace={
+              hasProject
+                ? (place) => {
+                    schematicStore.getState().setTool('place', { place });
+                    setView('schematic');
+                  }
+                : undefined
+            }
+          />
+        ) : hasProject ? (
+          <SchematicView />
+        ) : (
+          <StartScreen />
+        )}
       </div>
       <StatusBar version={info?.version ?? null}>
         <AgentIndicator

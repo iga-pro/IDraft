@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Chunk, Prim } from '../../lib/ipc';
-import { hitTest } from './hitTest';
+import { hitTest, pinEndAt } from './hitTest';
 
 const MM = 1_000_000;
 const p = (x: number, y: number): [number, number] => [x * MM, y * MM];
@@ -42,5 +42,12 @@ describe('hitTest', () => {
     const only = [b];
     expect(hitTest(only, p(5.3, 5), 4, 10)).toBe('B');
     expect(hitTest(only, p(5.3, 5), 4, 100)).toBeNull();
+  });
+
+  it('pin_end_at_finds_either_end_of_a_pin', () => {
+    expect(pinEndAt(chunks, p(5, 2))).toBe(true);
+    expect(pinEndAt(chunks, p(5, 8))).toBe(true);
+    expect(pinEndAt(chunks, p(5, 5))).toBe(false);
+    expect(pinEndAt(chunks, p(0, 0))).toBe(false);
   });
 });

@@ -582,7 +582,8 @@
       "modelAvailable": "3D model: {{path}}",
       "modelNone": "This footprint has no 3D model.",
       "modelNotInLibrary": "The 3D model is not in this library.",
-      "noPreview": "No drawing"
+      "noPreview": "No drawing",
+      "place": "Place on schematic"
     },
     "job": {
       "install_official": "downloading KiCad libraries",
@@ -661,6 +662,60 @@
   "schematic": {
     "canvas": "Schematic sheet",
     "noRenderer": "The schematic cannot be drawn on this computer: {{detail}}",
-    "redrawFailed": "The schematic could not be redrawn."
+    "redrawFailed": "The schematic could not be redrawn.",
+    "busy": "An agent is editing the project right now; your change was not made.",
+    "commandFailed": "The change could not be made.",
+    "props": {
+      "title": "Properties",
+      "none": "Select an object to see its properties.",
+      "many": "{{count}} objects selected",
+      "netName": "Net name",
+      "loading": "Loading…"
+    },
+    "kind": {
+      "symbol": "Part",
+      "wire": "Wire",
+      "bus": "Bus",
+      "label": "Net label",
+      "junction": "Junction",
+      "no_connect": "No-connect flag",
+      "bus_entry": "Bus entry",
+      "text": "Text",
+      "sheet_symbol": "Sheet"
+    },
+    "tools": {
+      "label": "Tools",
+      "select": "Select",
+      "wire": "Wire",
+      "bus": "Bus",
+      "label_tool": "Net label",
+      "global_label": "Global label",
+      "hier_label": "Hierarchical label",
+      "power": "Power symbol",
+      "junction": "Junction",
+      "no_connect": "No-connect flag",
+      "bus_entry": "Bus entry",
+      "text": "Text",
+      "sheet": "Sheet",
+      "add_symbol": "Add part"
+    },
+    "ask": {
+      "label": "Net label text",
+      "global_label": "Global label text",
+      "hier_label": "Hierarchical label text",
+      "power": "Power net (GND, +3V3, …)",
+      "text": "Text",
+      "sheet": "Sheet name",
+      "ok": "Continue",
+      "cancel": "Cancel"
+    },
+    "add": {
+      "title": "Add a part",
+      "placeholder": "Search: resistor 10k 0603, LDO 3.3V, ESP32…",
+      "empty": "Nothing found. Try fewer words.",
+      "noSymbol": "Footprint only: nothing to place on a schematic",
+      "units": "{{count}} units",
+      "place": "Place"
+    }
   }
 }

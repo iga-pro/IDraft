@@ -582,7 +582,8 @@
       "modelAvailable": "3D 模型：{{path}}",
       "modelNone": "此封装没有 3D 模型。",
       "modelNotInLibrary": "此库中没有该 3D 模型。",
-      "noPreview": "无图形"
+      "noPreview": "无图形",
+      "place": "放到原理图"
     },
     "job": {
       "install_official": "正在下载 KiCad 元件库",
@@ -661,6 +662,60 @@
   "schematic": {
     "canvas": "原理图图纸",
     "noRenderer": "无法在此电脑上绘制原理图：{{detail}}",
-    "redrawFailed": "无法重绘原理图。"
+    "redrawFailed": "无法重绘原理图。",
+    "busy": "智能体正在编辑项目，您的修改未生效。",
+    "commandFailed": "无法完成此修改。",
+    "props": {
+      "title": "属性",
+      "none": "选择一个对象以查看其属性。",
+      "many": "已选择 {{count}} 个对象",
+      "netName": "网络名",
+      "loading": "加载中…"
+    },
+    "kind": {
+      "symbol": "元件",
+      "wire": "导线",
+      "bus": "总线",
+      "label": "网络标签",
+      "junction": "连接点",
+      "no_connect": "不连接标记",
+      "bus_entry": "总线入口",
+      "text": "文本",
+      "sheet_symbol": "图纸"
+    },
+    "tools": {
+      "label": "工具",
+      "select": "选择",
+      "wire": "导线",
+      "bus": "总线",
+      "label_tool": "网络标签",
+      "global_label": "全局标签",
+      "hier_label": "层次标签",
+      "power": "电源符号",
+      "junction": "连接点",
+      "no_connect": "不连接标记",
+      "bus_entry": "总线入口",
+      "text": "文本",
+      "sheet": "图纸",
+      "add_symbol": "添加元件"
+    },
+    "ask": {
+      "label": "网络标签文本",
+      "global_label": "全局标签文本",
+      "hier_label": "层次标签文本",
+      "power": "电源网络（GND、+3V3 等）",
+      "text": "文本",
+      "sheet": "图纸名称",
+      "ok": "继续",
+      "cancel": "取消"
+    },
+    "add": {
+      "title": "添加元件",
+      "placeholder": "搜索：电阻 10k 0603、LDO 3.3V、ESP32…",
+      "empty": "未找到。请减少关键词。",
+      "noSymbol": "仅有封装：没有可放到原理图上的符号",
+      "units": "{{count}} 个单元",
+      "place": "放置"
+    }
   }
 }

@@ -3,7 +3,8 @@
 # marked unofficial (no authenticity check), and macOS asks once before the
 # first start because the app is not notarized. See docs/MACOS.md.
 #
-# Runs when this file changes, or by hand (Actions → macOS test build → Run
+# Runs when this file or the text renderer (system fonts differ on macOS)
+# changes, or by hand (Actions → macOS test build → Run
 # workflow) once the workflow is on the default branch.
 name: macOS test build
 
@@ -12,6 +13,7 @@ on:
   push:
     paths:
       - .github/workflows/macos.yml
+      - crates/idraft-render/**
 
 permissions:
   contents: read

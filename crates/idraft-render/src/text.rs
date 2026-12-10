@@ -77,6 +77,16 @@ fn fallback() -> &'static Mutex<Fallback> {
     F.get_or_init(|| {
         let mut db = fontdb::Database::new();
         db.load_system_fonts();
+        // A catch-all font answers for every letter with a placeholder;
+        // drop it so a missing letter draws our own box on every system.
+        let catch_all: Vec<fontdb::ID> = db
+            .faces()
+            .filter(|f| f.families.iter().any(|(name, _)| is_catch_all(name)))
+            .map(|f| f.id)
+            .collect();
+        for id in catch_all {
+            db.remove_face(id);
+        }
         Mutex::new(Fallback {
             db,
             loaded: HashMap::new(),
@@ -125,6 +135,16 @@ impl Fallback {
         self.loaded.insert(id, font);
         Some(font)
     }
+}
+
+/// True for fonts that claim every code point, such as macOS "LastResort".
+fn is_catch_all(family: &str) -> bool {
+    let squashed: String = family
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .collect::<String>()
+        .to_lowercase();
+    squashed.starts_with("lastresort")
 }
 
 /// The font that has `c`, if any.
@@ -310,4 +330,19 @@ pub fn bbox_of(path: &[PathCmd]) -> Rect {
         .flat_map(PathCmd::all_points)
         .for_each(|p| r.add_point(p));
     r
+}
+
+#[cfg(test)]
+mod fallback_tests {
+    use super::is_catch_all;
+
+    #[test]
+    fn catch_all_fonts_are_not_fallbacks() {
+        // macOS ships "LastResort", which claims every code point.
+        assert!(is_catch_all("LastResort"));
+        assert!(is_catch_all(".LastResort"));
+        assert!(is_catch_all("Last Resort High-Efficiency"));
+        assert!(!is_catch_all("PingFang SC"));
+        assert!(!is_catch_all("Noto Sans CJK SC"));
+    }
 }

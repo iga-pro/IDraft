@@ -1,0 +1,114 @@
+# Test build for Apple Silicon Macs: an unsigned IDraft .dmg kept as this
+# run's artifact (14 days). Not a release: nothing is published, the build is
+# marked unofficial (no authenticity check), and macOS asks once before the
+# first start because the app is not notarized. See docs/MACOS.md.
+#
+# Runs when this file changes, or by hand (Actions → macOS test build → Run
+# workflow) once the workflow is on the default branch.
+name: macOS test build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/macos.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dmg:
+    name: Apple Silicon .dmg
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      # SHA-256 repository: see ci.yml.
+      - name: Checkout
+        shell: bash
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          git init -q --object-format=sha256 .
+          git remote add origin "$REPO"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 | tr -d '\n')
+          git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
+          git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
+          git checkout -q --force FETCH_HEAD
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # tauri.bundle.conf.json bundles the idraft-mcp bridge next to the app
+      # binary (IDraft.app/Contents/MacOS). Signing identity "-" signs the
+      # whole bundle ad hoc: Apple Silicon refuses to start unsigned code, and
+      # a bundle signed only by the linker reads as "damaged" once downloaded.
+      - name: Build IDraft.app and .dmg
+        shell: bash
+        run: >-
+          pnpm tauri build --bundles app,dmg
+          --config src-tauri/tauri.bundle.conf.json
+          --config '{"bundle":{"macOS":{"signingIdentity":"-","minimumSystemVersion":"12.0"}}}'
+
+      - name: Collect
+        id: collect
+        shell: bash
+        run: |
+          set -euo pipefail
+          v=$(node -p "require('./apps/desktop/package.json').version")
+          short=$(git rev-parse --short=10 HEAD)
+          mkdir -p out
+          dmg=$(ls target/release/bundle/dmg/*.dmg | head -n1)
+          name="IDraft-$v-$short-macos-arm64.dmg"
+          cp "$dmg" "out/$name"
+          (cd out && shasum -a 256 "$name" > "$name.sha256")
+          ls -l out
+          cat out/*.sha256
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IDraft-macos-arm64
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
+
+      # The same checks the release runs on Windows and Linux, on the app as a
+      # person installs it: mount the .dmg, copy the app out, start it.
+      - name: Install from the .dmg and self-test
+        shell: bash
+        env:
+          NAME: ${{ steps.collect.outputs.name }}
+        run: |
+          set -euo pipefail
+          hdiutil attach -nobrowse -mountpoint /tmp/idraft-dmg "out/$NAME"
+          cp -R /tmp/idraft-dmg/IDraft.app /tmp/IDraft.app
+          hdiutil detach /tmp/idraft-dmg
+          codesign --verify --deep --strict --verbose=2 /tmp/IDraft.app
+          file /tmp/IDraft.app/Contents/MacOS/idraft
+          /tmp/IDraft.app/Contents/MacOS/idraft --version
+          /tmp/IDraft.app/Contents/MacOS/idraft --selftest
+          test -x /tmp/IDraft.app/Contents/MacOS/idraft-mcp
+
+      - name: MCP round trip through the bundled bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/release/mcp-smoke.mjs /tmp/IDraft.app/Contents/MacOS/idraft-mcp
+          node scripts/release/mcp-smoke.mjs /tmp/IDraft.app/Contents/MacOS/idraft --mcp-stdio
+
+      # After the artifact, so a macOS-only test failure still leaves a build
+      # to try; the job is red either way.
+      - name: Rust tests on macOS
+        run: cargo test --workspace --locked

@@ -6,18 +6,22 @@
 circuit boards. AI agents do most of the work through a local MCP server;
 people watch, edit and approve.
 
-> **Status: stage 3 of 11, component libraries.** You can create, rename,
-> save and open projects and undo any step; AI agents (Claude Code, Claude
-> Desktop, Cursor, Gemini CLI, Codex CLI and any other MCP client) can do the
-> same through the local MCP server while you watch. The KiCad libraries
-> (23 000 symbols, 15 000 footprints) are a click away, with search that
-> understands «resistor 10k 0603». Schematic, board and 3D come in the next
-> stages. See [STATUS.md](STATUS.md).
+> **Status: stage 4 of 11, schematic and ERC.** Draw a schematic with parts
+> from the KiCad libraries (23 000 symbols, 15 000 footprints, search that
+> understands «resistor 10k 0603»), check it with ERC, export PDF and SVG, or
+> import a KiCad schematic. AI agents (Claude Code, Claude Desktop, Cursor,
+> Gemini CLI, Codex CLI and any other MCP client) do the same through the
+> local MCP server, wire pins with one call and look at the sheet as a
+> picture, while you watch every step and can undo it. Board, DRC, Gerber
+> and 3D come in the next stages. See [STATUS.md](STATUS.md).
 
 ## Screenshots
 
 | | |
 |---|---|
+| ![An agent drew an LDO and LED schematic over MCP](docs/screenshots/stage4/01-agent-ldo-light-en.png) | ![ERC panel, dark theme, Russian](docs/screenshots/stage4/02-erc-dark-ru.png) |
+| ![Hierarchical sheets in the sheet tree](docs/screenshots/stage4/03-sheet-tree-en.png) | ![A KiCad schematic imported with its sub-sheet](docs/screenshots/stage4/04-import-kicad-en.png) |
+| ![The PNG an agent gets from view_screenshot_2d](docs/screenshots/stage4/05-agent-screenshot.png) | |
 | ![Start screen, light theme](docs/screenshots/stage1/01-start-light-en.png) | ![Command palette, dark theme, Russian](docs/screenshots/stage1/02-palette-dark-ru.png) |
 | ![Project view, Chinese](docs/screenshots/stage1/03-project-zh.png) | ![Support the project](docs/screenshots/stage1/04-donate-dark-ru.png) |
 | ![Warning: this copy is not genuine](docs/screenshots/stage1/05-integrity-warning-en.png) | ![Connect AI dialog](docs/screenshots/stage2/01-connect-dialog-en.png) |

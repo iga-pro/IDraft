@@ -70,6 +70,46 @@ The `library_*` tools work without an open project and leave no undo step.
 Ids are `Library:Name`, as in KiCad, so a symbol's `Footprint` property can be
 looked up directly.
 
+## Drawing a schematic
+
+Coordinates are millimetres on the sheet, `[x, y]` with y down, snapped to the
+1.27 mm grid (KiCad parts put their pins on it). Each call is one undo step;
+wrap a block of work in `begin_transaction` / `commit_transaction`.
+
+1. Start with `project_new` (or `import_kicad_schematic` with the path of a
+   root `.kicad_sch` from KiCad 6–10; the answer's `report` lists what was
+   left out and why).
+2. Place parts with `sch_add_symbol` `{lib_id, at, rotation?, properties?}`:
+   `lib_id` is a library id such as `Device:R` or
+   `Regulator_Linear:AMS1117-3.3`; `properties` sets `Value`, `Footprint` and
+   any other field. Parts are numbered as they are placed (`R1`, `R2`, …).
+   Power and ground: `sch_add_power` `{name, at}` with `GND`, `+3V3`, `+5V`,
+   `PWR_FLAG`, … from the `power` library.
+3. Connect pins with `sch_connect` `{from, to}`, where each end is `"R1.1"` or
+   `{"id": …, "pin": "1"}`. IDraft routes a 90° wire around the parts. When
+   no path fits, it puts the same net label on both pins instead and says so
+   in `via_labels`. For exact wiring use `sch_add_wire` with points;
+   junctions are added where three or more ends meet.
+4. Name nets with `sch_add_net_label` (local, global or hierarchical).
+   Sub-sheets: `sch_add_sheet` adds a sheet with its box on the parent;
+   hierarchical labels on the child become pins of the box.
+5. Read back with `sch_list`, `sch_get`, `sch_query` (what is at a point, in
+   a rectangle or on a net) and `sch_get_netlist` (nets with their pins, and
+   parts with footprints).
+6. Check with `run_erc`. Each violation has an `id`, a `rule`, the objects and
+   a message; `explain_violation` tells how to fix it. If a finding is
+   intended, `erc_exclude` it with a comment the person will read. ERC checks
+   connections, not intent: a wrong value is not an error to it.
+7. Look at your work: `view_screenshot_2d` `{target: "schematic", sheet?,
+   area?, width?, height?, theme?}` returns a PNG. Pass `area` (mm) to zoom
+   in; the default is the whole printed page. `view_highlight` flashes
+   objects or a net in the person's window for a few seconds.
+8. `sch_annotate` renumbers parts; `export_pdf` and `export_svg` write
+   printable files.
+
+Part ids, sheet ids and wire ids are stable until the object is deleted; take
+them from the `result` of the call that made the object.
+
 ## Error codes
 
 | Code | Meaning | What to do |
@@ -95,8 +135,8 @@ looked up directly.
 
 ## What is coming
 
-IDraft is in an early stage. Component libraries are here; schematic editing with ERC, board layout, design
-rule checks with manufacturer profiles, Gerber/BOM/STEP export, 2D and 3D
-screenshots for you to look at your work (including any camera angle you
-choose), and plugins arrive in the next stages. New commands appear here as
+IDraft is in an early stage. Component libraries, the schematic with ERC
+and schematic screenshots are here; board layout, design rule checks with
+manufacturer profiles, Gerber/BOM/STEP export, 3D screenshots (from any
+camera angle you choose) and plugins arrive in the next stages. New commands appear here as
 tools automatically.

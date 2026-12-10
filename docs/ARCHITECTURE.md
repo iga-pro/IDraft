@@ -310,3 +310,92 @@ them, so workflows check out with `git init --object-format=sha256`.
 - **Licenses.** No KiCad library file is bundled. The official download
   keeps the archive's `LICENSE.md` with the source; the window shows the
   license line and text; `NOTICE` carries the attribution.
+
+- **Reader version.** The index keeps items as the reader of the time parsed
+  them. Each source records the reader version that indexed it
+  (`READER_VERSION` in `idraft-library`, raised whenever what is stored for
+  an item changes); at the next refresh a folder from another reader is read
+  again and the official libraries download the same version again, with the
+  old index in use until the new one is committed.
+
+## 11. Schematic (stage 4)
+
+```
+  window: Pixi.js canvas, tools, sheet tree,    agents: sch_*, erc_*, view_*,
+  properties, ERC panel                          export_*, import_kicad_schematic
+          │  scene chunks, commands                        │
+          └───────────────── idraft-core ──────────────────┘
+       schematic model · editing commands · connectivity and netlist · ERC
+       annotation · sch_connect router · sheet scene (primitives in nm)
+                │                         │
+     idraft-render: scene → PNG          idraft-kicad: .kicad_sch reader
+     (tiny-skia), SVG, PDF (pdf-writer);  (import), symbols (stage 3)
+     letters → outlines (ttf-parser)
+```
+
+- **Model.** Schematic objects are new `Entity` variants in the same store as
+  everything else, so undo, transactions, agent sessions and saving work for
+  them unchanged: `Sheet` (frame, title block, page), `SheetSymbol` (the box
+  of a child sheet, with its pins), `LibSymbol` (the project's copy of a
+  library symbol; one per `lib_id`), `Symbol` (a placed part: unit,
+  position, rotation, mirror, fields with their own position, size,
+  justification and visibility), `Wire`, `Bus`, `BusEntry`, `Junction`,
+  `NoConnect`, `Label` (local, global, hierarchical) and `Text`. Coordinates
+  are `i64` nanometres in memory and millimetres in the file (exact round
+  trip). Format version 2; version 1 files open and are saved as 2.
+- **The project keeps copies of its symbols.** Placing a part copies the
+  library symbol into the project, so a schematic opens anywhere without the
+  libraries and a library update never changes it silently;
+  `sch_update_symbols` updates on request.
+- **Editing commands keep the drawing connected.** Moving a part drags the
+  wire ends on its pins and keeps wires orthogonal; adding a wire splits
+  wires at T-joints and adds junctions; hierarchical labels on a child sheet
+  add, rename and remove the pins of its box. Placement numbers parts after
+  the highest number in use; `sch_annotate` renumbers.
+- **Connectivity** is computed from geometry with KiCad's rules (ends meet,
+  T-joints need a junction, labels attach anywhere on a wire, power symbols
+  and global labels join by name across sheets, hierarchical labels meet
+  their sheet pins, buses expand into members and aliases). It is solved
+  lazily after edits; wire segments are indexed by axis (schematic wires are
+  orthogonal), which solves 500 parts and 3000 wires in about 5 ms (release).
+  Net names follow KiCad, so imported projects keep their net names.
+- **ERC**: 12 rules (unconnected pin, no-connect on a connected pin, pin type
+  conflict by an editable matrix, power input without a source, single-pin
+  net, duplicate or missing reference, dangling label, global label shapes,
+  hierarchical label without a pin, dangling wire end, part without a
+  footprint). Levels per rule, and exclusions with a comment, are stored in
+  the project; a violation id is a hash of its rule and objects, so an
+  exclusion survives re-runs.
+- **`sch_connect`** routes a wire between two pins by A* on the grid around
+  part outlines and every other connection point (touching one would
+  connect to it); the route may also end on a wire already on either pin.
+  When nothing fits, it places matching net labels on both pins and says so.
+- **Scene.** A sheet becomes primitives (lines, arcs, circles, polygons,
+  paths) in nanometres, grouped in chunks by owning object, with a role
+  (wire, body, pin, label, frame, …) instead of a colour. Letters are already
+  outlines: the core shapes text with the embedded IBM Plex Sans (Latin and
+  Cyrillic) and a system CJK font found by `fontdb`, so the canvas, PNG, SVG
+  and PDF draw identical text with no font installed. After each command the
+  window fetches only the chunks of the changed objects.
+- **Canvas.** Pixi.js 8 (WebGL, Canvas 2D fallback) draws the chunks in
+  micrometres; the theme maps roles to colours. Off-screen chunks are culled
+  each frame. Hover, box selection and drag previews use the window's copy of
+  the scene; the final result of every gesture is one core command. The
+  window's CSP forbids `eval`, so Pixi is loaded with its `unsafe-eval`
+  replacement module. Key sets: Blender-like (default) or KiCad.
+- **Pictures and files.** `idraft-render` turns a scene into PNG
+  (`tiny-skia`, light or dark theme; this is what `view_screenshot_2d`
+  returns, also in `--headless`), SVG (vector, mm `viewBox`) and PDF
+  (`pdf-writer`, a page per sheet at the frame's size, bookmarks, light
+  theme). Text in PDF is outlines, so it is not searchable.
+- **KiCad import.** `idraft-kicad` reads `.kicad_sch` from KiCad 6–10 with
+  its sub-sheet files: embedded symbols, parts and their per-instance
+  references, wires, buses and bus aliases, labels, texts, frame and title
+  block. A sheet used several times becomes one copy per use. What is not
+  imported (images, tables, rule areas, simulation fields, …) is listed in
+  the import report. CI imports the KiCad 10 demo projects and compares every
+  net with the netlist `kicad-cli` exports for the same file.
+- **Checks.** Budgets run in release in CI: connectivity of 3000 wires,
+  scene of 500 parts, ERC of 2000 parts, PNG of a 500-part sheet. An e2e test
+  imports a 500-part / 3000-wire sheet and reports the canvas frame rate
+  (report only: the CI display has no GPU).

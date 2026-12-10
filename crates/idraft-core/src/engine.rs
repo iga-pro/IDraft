@@ -266,9 +266,14 @@ impl Engine {
                 "your open transaction was rolled back (aborted by the person or after 5 minutes without requests); start the step again",
             ));
         }
+        // The person's window always reads, so it can draw an agent's step
+        // as it happens; agents still wait for each other's and the
+        // person's steps.
+        let window_read = origin == Origin::Human && matches!(info.kind, CommandKind::Query);
         if let Some(owner) = self.session.history.open_origin()
             && *owner != origin
             && !library_kind
+            && !window_read
         {
             return Err(busy(owner));
         }

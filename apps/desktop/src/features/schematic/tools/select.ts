@@ -1,8 +1,9 @@
 // Selecting tool: a press on an object and a move drags the selection (or
 // that object alone when it is not selected); release sends one `sch_move`.
 // `move` (KiCad M) and `drag` (G) pick the selection up without a button:
-// it follows the cursor and the next click puts it down.
-import { same, type Mm, type Overlay, type Step, type ToolEvent } from './types';
+// it follows the cursor and the next click puts it down. The canvas draws a
+// drag itself (`dragPreview`): it knows the objects' boxes.
+import { same, type Mm, type Step, type ToolEvent } from './types';
 
 export interface Drag {
   ids: string[];
@@ -30,13 +31,6 @@ export const selectStart = (selection: string[], sheet: string | null): SelectSt
 
 const delta = (d: Drag): Mm => [d.to[0] - d.from[0], d.to[1] - d.from[1]];
 
-/** The move as an overlay: a line from where the drag began to the cursor. */
-function overlay(s: SelectState): Overlay[] {
-  return s.drag && !same(s.drag.from, s.drag.to)
-    ? [{ k: 'line', a: s.drag.from, b: s.drag.to }]
-    : [];
-}
-
 function drop(s: SelectState): Step<SelectState> {
   const d = s.drag!;
   const next = { ...s, drag: null };
@@ -59,10 +53,10 @@ export function selectStep(s: SelectState, e: ToolEvent): Step<SelectState> {
     }
     case 'move': {
       const next = { ...s, cursor: e.at, drag: s.drag && { ...s.drag, to: e.at } };
-      return { state: next, overlay: overlay(next) };
+      return { state: next, overlay: [] };
     }
     case 'up':
-      if (!s.drag || s.drag.held) return { state: s, overlay: overlay(s) };
+      if (!s.drag || s.drag.held) return { state: s, overlay: [] };
       return drop({ ...s, drag: { ...s.drag, to: e.at } });
     case 'action':
       if (e.action === 'cancel') return { state: { ...s, drag: null }, overlay: [] };
@@ -76,8 +70,8 @@ export function selectStep(s: SelectState, e: ToolEvent): Step<SelectState> {
         };
         return { state: { ...s, drag }, overlay: [] };
       }
-      return { state: s, overlay: overlay(s) };
+      return { state: s, overlay: [] };
     default:
-      return { state: s, overlay: overlay(s) };
+      return { state: s, overlay: [] };
   }
 }

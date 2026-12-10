@@ -17,6 +17,7 @@ import {
   stepActive,
   type Active,
 } from './tools/controller';
+import { dragPreview, type AttachedEnd } from './tools/dragPreview';
 import { runCommands, type RunDeps } from './tools/run';
 import { snap, type Mm, type Overlay, type ToolEvent } from './tools/types';
 import {
@@ -103,6 +104,8 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
   const preset = useSettings((s) => s.schematicKeys);
   const active = useRef<Active>(startTool('select', {}, null, []));
   const toolOverlay = useRef<Overlay[]>([]);
+  /** Wire ends that follow the dragged objects, by the drag they belong to. */
+  const attached = useRef<{ key: string; ends: AttachedEnd[] }>({ key: '', ends: [] });
   const cursor = useRef<Mm | null>(null);
   const [hints, setHints] = useState<{ x: number; y: number; text: string }[]>([]);
   const host = useRef<HTMLDivElement>(null);
@@ -111,6 +114,28 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
   const theme = useDocumentTheme();
   const themeRef = useRef(theme);
   const sheet = useSchematic((s) => s.sheet);
+
+  /** The tool's overlay; a drag is drawn from the objects it moves. */
+  const overlayNow = (): Overlay[] => {
+    const a = active.current;
+    if (a.kind !== 'select' || !a.state.drag) return toolOverlay.current;
+    const d = a.state.drag;
+    const key = `${d.ids.join(',')}|${d.detach}`;
+    if (attached.current.key !== key) {
+      attached.current = { key, ends: [] };
+      // `move` leaves wires behind; a drag takes their ends along.
+      if (!d.detach) {
+        executeCommand<{ ends: AttachedEnd[] }>('sch_attached_wires', { ids: d.ids })
+          .then((r) => {
+            if (attached.current.key !== key) return;
+            attached.current = { key, ends: r.ends };
+            redraw();
+          })
+          .catch(() => {});
+      }
+    }
+    return dragPreview(schematicStore.getState().chunks, d, attached.current.ends);
+  };
 
   const redraw = () => {
     const l = live.current;
@@ -129,7 +154,7 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
           violations: s.violations,
           sheet: s.sheet,
           scale: l.view.scale,
-          tool: toolOverlay.current,
+          tool: overlayNow(),
         },
         SCH_THEMES[themeRef.current],
       );
@@ -260,6 +285,8 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
     if (!l) return;
     syncChunks(l.graph, schematicStore.getState().chunks, SCH_THEMES[theme], true);
     redraw();
+    // `redraw` reads refs only: the first one is as good as any.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme]);
 
   // A new tool (or sheet) starts from a clean state.
@@ -271,6 +298,7 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
         toolOverlay.current = [];
         redraw();
       }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 

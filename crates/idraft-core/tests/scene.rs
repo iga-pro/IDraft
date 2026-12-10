@@ -418,3 +418,64 @@ fn scene_budget_500_symbols() {
     assert!(full.as_millis() <= 200, "full scene took {full:?}");
     assert!(part.as_millis() <= 20, "one chunk took {part:?}");
 }
+
+/// `[min x, min y, max x, max y]` of the field text of a symbol's chunk.
+fn field_box(chunk: &Chunk) -> [i64; 4] {
+    let mut b = [i64::MAX, i64::MAX, i64::MIN, i64::MIN];
+    for p in &chunk.prims {
+        if let Prim::Path {
+            d,
+            role: Role::Field,
+            ..
+        } = p
+        {
+            for c in d {
+                for q in c.all_points() {
+                    b = [
+                        b[0].min(q[0]),
+                        b[1].min(q[1]),
+                        b[2].max(q[0]),
+                        b[3].max(q[1]),
+                    ];
+                }
+            }
+        }
+    }
+    b
+}
+
+#[test]
+fn field_drawn_with_its_size_and_justification() {
+    use idraft_core::schematic::model::HJustify;
+    let mut b = B::new();
+    let root = b.root.clone();
+    let id = b.sym(&root, "Basic:R", "R1", "v", p(50.8, 50.8));
+    let Some(Entity::Symbol(s)) = b.doc.entities.get_mut(&id) else {
+        panic!()
+    };
+    // Only the reference shows, 0.5 mm high, starting at x = 60 mm.
+    s.fields.retain(|f| f.key == "Reference");
+    s.fields[0].at = p(60.0, 40.0);
+    s.fields[0].size = 500_000;
+    s.fields[0].justify = HJustify::Left;
+    let scene = sheet_scene(&b.doc, &root, Some(std::slice::from_ref(&id)));
+    let [x0, y0, x1, y1] = field_box(chunk(&scene.chunks, &id));
+    assert!(
+        (x0 - mm(60.0)).abs() < 100_000,
+        "starts at the anchor: {x0}"
+    );
+    assert!(x1 > mm(60.0) && x1 - x0 < 1_000_000, "{x0}..{x1}");
+    assert!(y1 - y0 < 600_000, "letters 0.5 mm high: {}", y1 - y0);
+}
+
+#[test]
+fn escaped_slash_is_drawn_as_a_slash() {
+    let drawn = |text: &str| {
+        let mut b = B::new();
+        let root = b.root.clone();
+        let id = b.label(LabelKind::Local, text, p(50.8, 50.8));
+        let scene = sheet_scene(&b.doc, &root, Some(std::slice::from_ref(&id)));
+        chunk(&scene.chunks, &id).prims.clone()
+    };
+    assert_eq!(drawn("VPP{slash}MCLR"), drawn("VPP/MCLR"));
+}

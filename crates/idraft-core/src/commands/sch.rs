@@ -13,9 +13,12 @@ use crate::library::{ItemKind, SearchRequest};
 use crate::model::{Document, Entity, EntityId, Recorder};
 use crate::registry::{CommandKind, Registry, TypedCommand};
 use crate::schematic::annotate::reference_on_place;
-use crate::schematic::geom::{has_body_style_2, pin_points, readable, unit_count};
+use crate::schematic::geom::{
+    growth, has_body_style_2, justify_growing, pin_points, readable, unit_count,
+};
 use crate::schematic::model::{
-    Field, Frame, LibSymbol, SchematicSettings, Sheet, SheetSymbol, SymbolInstance, TitleBlock,
+    FIELD_SIZE, Field, Frame, HJustify, LibSymbol, SchematicSettings, Sheet, SheetSymbol,
+    SymbolInstance, TitleBlock,
 };
 use crate::schematic::units::{Mirror, Pt, Rot, Transform, mm};
 
@@ -514,14 +517,18 @@ fn initial_fields(sym: &Symbol, t: &Transform) -> Vec<Field> {
         .iter()
         .filter(|p| !p.key.starts_with("ki_"))
         .map(|p| {
-            let (at, rot) = match p.at {
+            let (at, local) = match p.at {
                 Some([x, y, a]) => (
                     t.apply_lib([x, y]),
-                    Rot::from_degrees(a.round() as i64)
-                        .unwrap_or_default()
-                        .then(t.rot),
+                    Rot::from_degrees(a.round() as i64).unwrap_or_default(),
                 ),
-                None => (t.at, t.rot),
+                None => (t.at, Rot::R0),
+            };
+            let drawn = readable(local.then(t.rot));
+            let justify = match p.justify.as_deref() {
+                Some("left") => HJustify::Left,
+                Some("right") => HJustify::Right,
+                _ => HJustify::Center,
             };
             let value = if p.key == "Reference" {
                 format!("{}?", p.value.trim_end_matches('?'))
@@ -532,8 +539,13 @@ fn initial_fields(sym: &Symbol, t: &Transform) -> Vec<Field> {
                 key: p.key.clone(),
                 value,
                 at,
-                rot: readable(rot),
+                rot: drawn,
                 visible: !p.hidden,
+                size: mm(p.size),
+                justify: justify_growing(
+                    growth(justify, local).map(|d| t.rot.turn(t.mirror.flip(d))),
+                    drawn,
+                ),
             }
         })
         .collect()
@@ -549,6 +561,8 @@ pub(crate) fn set_field(fields: &mut Vec<Field>, key: &str, value: String, at: P
             at,
             rot: Rot::R0,
             visible: false,
+            size: FIELD_SIZE,
+            justify: HJustify::Center,
         }),
     }
 }

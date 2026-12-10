@@ -5,7 +5,7 @@ use idraft_kicad::symbol::Symbol;
 use idraft_kicad::view::symbol_view;
 use idraft_render::scene::Rect;
 
-use super::model::{LibSymbol, SymbolInstance};
+use super::model::{HJustify, LibSymbol, SymbolInstance};
 use super::units::{Mirror, Pt, Rot, mm};
 use crate::model::{Document, Entity, EntityId};
 
@@ -188,6 +188,31 @@ pub fn readable(rot: Rot) -> Rot {
         Rot::R180 => Rot::R0,
         Rot::R270 => Rot::R90,
         r => r,
+    }
+}
+
+/// The way a text drawn at `rot` grows from its anchor (`None`: centred).
+pub fn growth(j: HJustify, rot: Rot) -> Option<Pt> {
+    let reading = rot.turn(Pt::new(1000, 0));
+    match j {
+        HJustify::Left => Some(reading),
+        HJustify::Right => Some(Pt::new(-reading.x, -reading.y)),
+        HJustify::Center => None,
+    }
+}
+
+/// The justification of a text drawn at `rot` that grows along `dir` from
+/// its anchor: KiCad keeps a field's justification in the symbol's frame,
+/// so turning or mirroring a part can make it grow the other way.
+pub fn justify_growing(dir: Option<Pt>, rot: Rot) -> HJustify {
+    let Some(d) = dir else {
+        return HJustify::Center;
+    };
+    let reading = rot.turn(Pt::new(1000, 0));
+    if d.x * reading.x + d.y * reading.y > 0 {
+        HJustify::Left
+    } else {
+        HJustify::Right
     }
 }
 

@@ -13,6 +13,25 @@ pub struct Property {
     /// `[x, y, angle]` in the file's coordinates.
     pub at: Option<[f64; 3]>,
     pub hidden: bool,
+    /// Letter height, millimetres (1.27 when the file gives none).
+    #[serde(default = "default_text_size")]
+    pub size: f64,
+    /// `left` or `right` from `(justify …)`; centred when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub justify: Option<String>,
+}
+
+fn default_text_size() -> f64 {
+    1.27
+}
+
+/// The horizontal part of `(effects (justify …))`: `left` or `right`.
+pub(crate) fn h_justify(node: &Sexpr) -> Option<String> {
+    let j = node.find("effects")?.find("justify")?;
+    j.items().iter().find_map(|i| match i {
+        Sexpr::Atom(a, _) if a == "left" || a == "right" => Some(a.clone()),
+        _ => None,
+    })
 }
 
 /// How a closed shape is filled.
@@ -165,6 +184,8 @@ pub(crate) fn property(node: &Sexpr) -> Result<Property, ParseError> {
         value: node.str_at(2).unwrap_or_default().to_string(),
         at: at_of(node),
         hidden: hidden(node),
+        size: text_size(node),
+        justify: h_justify(node),
     })
 }
 

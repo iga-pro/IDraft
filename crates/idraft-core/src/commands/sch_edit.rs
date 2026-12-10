@@ -12,8 +12,8 @@ use crate::error::CoreError;
 use crate::model::{Document, Entity, EntityId, Recorder};
 use crate::registry::{CommandKind, Registry, TypedCommand};
 use crate::schematic::geom::{
-    WireEnd, attached_wire_ends, compose_mirror, connection_points, mirror_about, mirror_direction,
-    readable, rotate_about, snap,
+    WireEnd, attached_wire_ends, compose_mirror, connection_points, growth, justify_growing,
+    mirror_about, mirror_direction, readable, rotate_about, snap,
 };
 use crate::schematic::model::Wire;
 use crate::schematic::units::{Mirror, Pt, Rot};
@@ -52,8 +52,10 @@ fn map_entity(e: &mut Entity, f: &dyn Fn(Pt) -> Pt, fr: &dyn Fn(Rot) -> Rot) {
         Entity::Symbol(s) => {
             s.transform.at = f(s.transform.at);
             for fl in &mut s.fields {
+                let grows = growth(fl.justify, fl.rot).map(|d| f(fl.at + d) - f(fl.at));
                 fl.at = f(fl.at);
                 fl.rot = readable(fr(fl.rot));
+                fl.justify = justify_growing(grows, fl.rot);
             }
         }
         Entity::Wire(w) | Entity::Bus(w) => {
@@ -325,7 +327,9 @@ fn sch_mirror(ctx: &mut Ctx, p: MirrorParams) -> Result<Done, CoreError> {
                     let f = |q| mirror_about(q, c, m);
                     s.transform.at = f(s.transform.at);
                     for fl in &mut s.fields {
+                        let grows = growth(fl.justify, fl.rot).map(|d| m.flip(d));
                         fl.at = f(fl.at);
+                        fl.justify = justify_growing(grows, fl.rot);
                     }
                     return;
                 }

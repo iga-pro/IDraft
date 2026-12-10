@@ -114,6 +114,38 @@ pub struct Field {
     #[serde(default)]
     pub rot: Rot,
     pub visible: bool,
+    /// Letter height; millimetres in files.
+    #[serde(default = "field_size", with = "super::units::as_mm")]
+    #[schemars(with = "f64")]
+    pub size: Nm,
+    /// Which end of the text, as drawn, sits on `at`.
+    #[serde(default, skip_serializing_if = "HJustify::is_center")]
+    pub justify: HJustify,
+}
+
+/// KiCad's usual text size, 1.27 mm.
+pub const FIELD_SIZE: Nm = 1_270_000;
+
+fn field_size() -> Nm {
+    FIELD_SIZE
+}
+
+/// Horizontal alignment of a text on its anchor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HJustify {
+    /// The text starts at the anchor.
+    Left,
+    #[default]
+    Center,
+    /// The text ends at the anchor.
+    Right,
+}
+
+impl HJustify {
+    fn is_center(&self) -> bool {
+        *self == HJustify::Center
+    }
 }
 
 /// A part placed on a sheet.

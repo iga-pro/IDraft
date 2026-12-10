@@ -15,9 +15,9 @@ use crate::engine::{Ctx, ProjectInfo};
 use crate::error::{CoreError, ErrorCode};
 use crate::model::{Document, Entity, EntityId};
 use crate::registry::{CommandKind, Registry, TypedCommand};
-use crate::schematic::geom::{compose_mirror, readable};
+use crate::schematic::geom::{compose_mirror, growth, justify_growing, readable};
 use crate::schematic::model::{
-    BusEntry, Field, Frame, Junction, Label, LabelKind, LabelShape, LibSymbol, NoConnect,
+    BusEntry, Field, Frame, HJustify, Junction, Label, LabelKind, LabelShape, LibSymbol, NoConnect,
     SchematicSettings, Sheet, SheetPin, SheetSymbol, SymbolInstance, Text, TitleBlock, Wire,
 };
 use crate::schematic::units::{Mirror, Pt, Rot, Transform, mm};
@@ -331,16 +331,19 @@ impl Importer {
                     (Some(r), "Reference") => r.clone(),
                     _ => p.value.clone(),
                 };
-                let (at, frot) = match p.at {
-                    Some([x, y, a]) => (Pt::from_mm([x, y]), rot_of(a).then(rot)),
-                    None => (transform.at, rot),
+                let (at, local) = match p.at {
+                    Some([x, y, a]) => (Pt::from_mm([x, y]), rot_of(a)),
+                    None => (transform.at, Rot::R0),
                 };
+                let drawn = readable(local.then(rot));
                 fields.push(Field {
                     key: p.key.clone(),
                     value,
                     at,
-                    rot: readable(frot),
+                    rot: drawn,
                     visible: !p.hidden,
+                    size: mm(p.size),
+                    justify: field_justify(p.justify.as_deref(), local, &transform, drawn),
                 });
             }
             self.put(Entity::Symbol(SymbolInstance {
@@ -561,6 +564,20 @@ fn title_block(t: &SchTitleBlock) -> TitleBlock {
 }
 
 /// KiCad angles are multiples of 90° in schematics; anything else rounds.
+/// The alignment of a field as drawn: KiCad justifies it in the symbol's
+/// own frame (`SCH_FIELD::IsHorizJustifyFlipped`).
+fn field_justify(justify: Option<&str>, local: Rot, t: &Transform, drawn: Rot) -> HJustify {
+    let j = match justify {
+        Some("left") => HJustify::Left,
+        Some("right") => HJustify::Right,
+        _ => HJustify::Center,
+    };
+    justify_growing(
+        growth(j, local).map(|d| t.rot.turn(t.mirror.flip(d))),
+        drawn,
+    )
+}
+
 fn rot_of(degrees: f64) -> Rot {
     let quarter = ((degrees / 90.0).round() as i64) * 90;
     Rot::from_degrees(quarter).unwrap_or_default()

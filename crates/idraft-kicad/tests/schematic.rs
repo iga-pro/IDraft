@@ -237,3 +237,27 @@ fn local_power_symbols_are_listed() {
     assert!(f.lib_symbols.iter().all(|s| s.power));
     assert_eq!(f.local_power, ["power:VL"]);
 }
+
+#[test]
+fn property_text_size_and_justify() {
+    let f = wrap(
+        r#"(symbol (lib_id "Fix:R") (at 40 50 0) (unit 1) (uuid "s")
+            (property "Reference" "R1" (at 42 50 0) (effects (font (size 1.27 1.27)) (justify left)))
+            (property "Footprint" "R_0603" (at 40 50 90) (effects (font (size 0.254 0.254)) (justify right bottom)))
+            (property "Value" "1k" (at 40 52 0)))"#,
+    );
+    let props = &f.symbols[0].properties;
+    let get = |k: &str| props.iter().find(|p| p.key == k).unwrap();
+    assert_eq!(
+        (get("Reference").size, get("Reference").justify.as_deref()),
+        (1.27, Some("left"))
+    );
+    assert_eq!(
+        (get("Footprint").size, get("Footprint").justify.as_deref()),
+        (0.254, Some("right"))
+    );
+    assert_eq!(
+        (get("Value").size, get("Value").justify.as_deref()),
+        (1.27, None)
+    );
+}

@@ -2,8 +2,8 @@
 
 use idraft_core::model::{Document, Entity, EntityId};
 use idraft_core::schematic::model::{
-    Field, Frame, Junction, Label, LabelKind, LabelShape, LibSymbol, Sheet, SymbolInstance,
-    TitleBlock, Wire,
+    Field, Frame, HJustify, Junction, Label, LabelKind, LabelShape, LibSymbol, Sheet,
+    SymbolInstance, TitleBlock, Wire,
 };
 use idraft_core::schematic::units::{Mirror, Pt, Rot, Transform, mm, to_mm};
 use idraft_core::{ErrorCode, FORMAT_VERSION, io};
@@ -58,6 +58,8 @@ fn sample() -> (Document, EntityId) {
                 at: pt(27.94, 50.8),
                 rot: Rot::R0,
                 visible: true,
+                size: 1_000_000,
+                justify: HJustify::Left,
             }],
             in_bom: true,
             on_board: true,

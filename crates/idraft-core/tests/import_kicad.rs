@@ -405,3 +405,42 @@ fn rotated_mirrored_symbol_turns_before_it_flips() {
     let n = nets(&mut e);
     assert_eq!(net_of(&n, &["R7.1"]), set(&["/X"]));
 }
+
+/// The `Value` field of the only part in a changed copy of `v6.kicad_sch`.
+fn value_field(edit: impl Fn(String) -> String) -> idraft_core::schematic::model::Field {
+    let text = edit(std::fs::read_to_string(sch("v6.kicad_sch")).unwrap());
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("f.kicad_sch");
+    std::fs::write(&path, text).unwrap();
+    let mut e = Engine::new();
+    import(&mut e, &path);
+    doc(&e)
+        .entities
+        .values()
+        .find_map(|x| match x {
+            idraft_core::model::Entity::Symbol(s) => {
+                s.fields.iter().find(|f| f.key == "Value").cloned()
+            }
+            _ => None,
+        })
+        .unwrap()
+}
+
+#[test]
+fn field_size_and_justify_are_kept() {
+    use idraft_core::schematic::model::HJustify;
+    let small = |t: String| {
+        t.replace(
+            r#"(property "Value" "1k" (id 1) (at 42 52 0) (effects (font (size 1.27 1.27))))"#,
+            r#"(property "Value" "1k" (id 1) (at 42 52 0) (effects (font (size 0.5 0.5)) (justify left)))"#,
+        )
+    };
+    let f = value_field(small);
+    assert_eq!((f.size, f.justify), (500_000, HJustify::Left));
+    // Mirrored left to right, the text grows the other way from its anchor.
+    let f = value_field(|t| small(t).replace("(at 40 50 0) (mirror x)", "(at 40 50 0) (mirror y)"));
+    assert_eq!(f.justify, HJustify::Right);
+    // Untouched fields keep KiCad's 1.27 mm, centred.
+    let f = value_field(|t| t);
+    assert_eq!((f.size, f.justify), (1_270_000, HJustify::Center));
+}

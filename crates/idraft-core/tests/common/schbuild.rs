@@ -3,8 +3,8 @@
 
 use idraft_core::model::{Document, Entity, EntityId};
 use idraft_core::schematic::model::{
-    Field, Frame, Junction, Label, LabelKind, LabelShape, LibSymbol, SchematicSettings, Sheet,
-    SheetPin, SheetSymbol, SymbolInstance, TitleBlock, Wire,
+    FIELD_SIZE, Field, Frame, HJustify, Junction, Label, LabelKind, LabelShape, LibSymbol,
+    SchematicSettings, Sheet, SheetPin, SheetSymbol, SymbolInstance, TitleBlock, Wire,
 };
 use idraft_core::schematic::units::{Pt, Rot, Transform, mm};
 
@@ -76,6 +76,8 @@ impl B {
             at,
             rot: Rot::R0,
             visible: true,
+            size: FIELD_SIZE,
+            justify: HJustify::Center,
         };
         self.put(Entity::Symbol(SymbolInstance {
             sheet: sheet.clone(),

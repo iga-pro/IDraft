@@ -454,3 +454,27 @@ fn every_command_undo_redo() {
         assert_eq!(doc(&e), after, "redo of {cmd}");
     }
 }
+
+#[test]
+fn field_justification_follows_its_growth() {
+    use idraft_core::schematic::geom::{growth, justify_growing};
+    use idraft_core::schematic::model::HJustify;
+    let x = Pt::new(1000, 0);
+    assert_eq!(justify_growing(Some(x), Rot::R0), HJustify::Left);
+    assert_eq!(
+        justify_growing(Some(Pt::new(-1000, 0)), Rot::R0),
+        HJustify::Right
+    );
+    // Vertical text reads upwards: growing up is left-justified.
+    assert_eq!(
+        justify_growing(Some(Pt::new(0, -1000)), Rot::R90),
+        HJustify::Left
+    );
+    assert_eq!(justify_growing(None, Rot::R0), HJustify::Center);
+    assert_eq!(growth(HJustify::Left, Rot::R0), Some(x));
+    assert_eq!(growth(HJustify::Right, Rot::R0), Some(Pt::new(-1000, 0)));
+    assert_eq!(growth(HJustify::Center, Rot::R90), None);
+    // Turned half way round, a left-justified field grows leftwards.
+    let turned = growth(HJustify::Left, Rot::R0).map(|d| Rot::R180.turn(d));
+    assert_eq!(justify_growing(turned, Rot::R0), HJustify::Right);
+}

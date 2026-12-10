@@ -10,7 +10,7 @@ use idraft_render::scene::{Chunk, Fill, P, Prim, Role, Scene};
 use idraft_render::text::{HAlign, TextStyle, VAlign, measure, outline};
 
 use super::geom::{lib_of, readable};
-use super::model::{Label, LabelKind, LabelShape, SheetSymbol, SymbolInstance};
+use super::model::{HJustify, Label, LabelKind, LabelShape, SheetSymbol, SymbolInstance};
 use super::units::{Nm, Pt, Rot, mm};
 use crate::model::{Document, Entity, EntityId};
 
@@ -308,12 +308,17 @@ fn symbol(
             continue;
         }
         let role = if power { Role::Power } else { Role::Field };
+        let h = match f.justify {
+            HJustify::Left => HAlign::Left,
+            HJustify::Center => HAlign::Center,
+            HJustify::Right => HAlign::Right,
+        };
         text(
             out,
             &f.value,
             f.at,
-            TEXT_SIZE,
-            HAlign::Center,
+            f.size,
+            h,
             VAlign::Center,
             f.rot.degrees(),
             role,
@@ -397,6 +402,12 @@ fn placed(at: Pt, rot: Rot, local: &[(Nm, Nm)]) -> Vec<P> {
 
 /// Text that reads left-to-right or bottom-to-top, starting `from` (local
 /// x) along a label turned by `rot`.
+/// Net text as a person reads it: the `{slash}` escape KiCad writes in
+/// names is drawn as the slash it stands for.
+fn shown(text: &str) -> String {
+    text.replace("{slash}", "/")
+}
+
 fn label_text(out: &mut Vec<Prim>, s: &str, at: Pt, rot: Rot, from: Nm, v: VAlign, role: Role) {
     let flipped = matches!(rot, Rot::R180 | Rot::R270);
     let anchor = at + rot.turn(Pt::new(from, 0));
@@ -420,7 +431,7 @@ fn label(out: &mut Vec<Prim>, l: &Label) {
             let up = readable(l.rot).turn(Pt::new(0, -GAP));
             label_text(
                 out,
-                &l.text,
+                &shown(&l.text),
                 l.at + up,
                 l.rot,
                 0,
@@ -430,7 +441,7 @@ fn label(out: &mut Vec<Prim>, l: &Label) {
         }
         LabelKind::Global => {
             let (hh, m) = (h * 3 / 4, h / 2);
-            let len = 2 * hh + 2 * m + measure(&l.text, h);
+            let len = 2 * hh + 2 * m + measure(&shown(&l.text), h);
             let (start, end) = match l.shape {
                 LabelShape::Input => (true, false),
                 LabelShape::Output => (false, true),
@@ -457,7 +468,7 @@ fn label(out: &mut Vec<Prim>, l: &Label) {
             });
             label_text(
                 out,
-                &l.text,
+                &shown(&l.text),
                 l.at,
                 l.rot,
                 hh + m,
@@ -469,7 +480,7 @@ fn label(out: &mut Vec<Prim>, l: &Label) {
             flag(out, l.at, l.rot, l.shape, Role::HierLabel);
             label_text(
                 out,
-                &l.text,
+                &shown(&l.text),
                 l.at,
                 l.rot,
                 h + h / 2,
@@ -538,7 +549,7 @@ fn sheet_box(out: &mut Vec<Prim>, doc: &Document, b: &SheetSymbol) {
         flag(out, pin.at, rot, pin.shape, Role::SheetPin);
         label_text(
             out,
-            &pin.name,
+            &shown(&pin.name),
             pin.at,
             rot,
             TEXT_SIZE + TEXT_SIZE / 2,

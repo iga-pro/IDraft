@@ -548,6 +548,22 @@ export interface ErcReport {
   violations: Violation[];
 }
 
+/** What `import_kicad_schematic` brought in and left out. */
+export interface ImportReport {
+  sheets: number;
+  symbols: number;
+  wires: number;
+  skipped: { file: string; kind: string; count: number; note: string }[];
+  /** Sheets used more than once; each use became its own copy. */
+  duplicated_sheets: { file: string; copies: number }[];
+  warnings: string[];
+}
+
+export interface ImportResult {
+  project: ProjectInfo;
+  report: ImportReport;
+}
+
 /** The window shows these objects for a while (`view_highlight`). */
 export interface HighlightRequest {
   ids: string[];

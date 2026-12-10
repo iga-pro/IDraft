@@ -126,6 +126,53 @@ describe('schematic store', () => {
     vi.useRealTimers();
   });
 
+  it('the sheet list follows added and renamed sheets', async () => {
+    let list = sheets;
+    const { d, calls } = deps((id) => (id === 'sch_list_sheets' ? list : scene([chunk('w1')])));
+    const s = createSchematicStore(d);
+    await s.getState().loadSheet();
+    const listCalls = () => calls.filter(([c]) => c === 'sch_list_sheets').length;
+    // A wire on this sheet: the list stays.
+    await s.getState().applyChanged([ent('w1')]);
+    expect(listCalls()).toBe(1);
+    // A sheet renamed: read again.
+    list = { sheets: [sheets.sheets[0], { ...sheets.sheets[1], name: 'Power' }] };
+    await s.getState().applyChanged([ent('T')]);
+    expect(listCalls()).toBe(2);
+    expect(s.getState().sheets[1].name).toBe('Power');
+    // Something not on this sheet (a new sheet): read again.
+    await s.getState().applyChanged([ent('U')]);
+    expect(listCalls()).toBe(3);
+  });
+
+  it('agent_changes_flash', () => {
+    vi.useFakeTimers();
+    const { d } = deps(() => scene([]));
+    const s = createSchematicStore(d);
+    const agent = { kind: 'agent', session: 'Claude' } as const;
+    s.getState().flashAgentChanges({ changed: [ent('w1'), ent('R1')], origin: agent, ok: true });
+    expect([...s.getState().highlight].sort()).toEqual(['R1', 'w1']);
+    vi.advanceTimersByTime(3000);
+    expect(s.getState().highlight.size).toBe(0);
+    // The person's own changes and failed commands do not flash.
+    s.getState().flashAgentChanges({ changed: [ent('w1')], origin: { kind: 'human' }, ok: true });
+    s.getState().flashAgentChanges({ changed: [ent('w1')], origin: agent, ok: false });
+    expect(s.getState().highlight.size).toBe(0);
+    vi.useRealTimers();
+  });
+
+  it('focus opens the sheet, selects and asks the canvas to look there', async () => {
+    const { d, calls } = deps((id) => (id === 'sch_list_sheets' ? sheets : scene([chunk('R1')])));
+    const s = createSchematicStore(d);
+    await s.getState().loadSheet('S');
+    await s.getState().focusOn({ sheet: 'T', at: [10, 20], objects: ['R1'] });
+    const st = s.getState();
+    expect(st.sheet).toBe('T');
+    expect([...st.selection]).toEqual(['R1']);
+    expect(st.focus?.at).toEqual([10, 20]);
+    expect(calls.filter(([c]) => c === 'sch_scene').map(([, p]) => p.sheet)).toEqual(['S', 'T']);
+  });
+
   it('clear forgets the sheet, selection and violations', async () => {
     const { d } = deps(() => scene([chunk('frame:S'), chunk('w1')]));
     const s = createSchematicStore(d);

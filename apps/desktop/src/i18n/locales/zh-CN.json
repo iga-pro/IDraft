@@ -346,7 +346,10 @@
       "modelsDir": "3D 模型保存在 {{path}}",
       "license": "KiCad 元件库许可协议",
       "skipped": "上次导入跳过的文件：{{count}}"
-    }
+    },
+    "schematicKeys": "原理图快捷键",
+    "keysBlender": "Blender 风格",
+    "keysKicad": "KiCad 风格"
   },
   "languages": {
     "en": "English",
@@ -716,6 +719,72 @@
       "noSymbol": "仅有封装：没有可放到原理图上的符号",
       "units": "{{count}} 个单元",
       "place": "放置"
+    },
+    "sheets": {
+      "title": "图纸",
+      "hint": "双击打开图纸，Backspace 返回上一级"
+    },
+    "ercPanel": {
+      "title": "电气规则检查 (ERC)",
+      "check": "检查",
+      "honesty": "ERC 只检查连接，不检查电路的含义：它发现不了错误的元件值。",
+      "notRun": "尚未检查。请点击“检查”。",
+      "clean": "未发现问题。",
+      "error": "错误（{{count}}）",
+      "warning": "警告（{{count}}）",
+      "intended": "有意为之（{{count}}）",
+      "fix": "修复方法：",
+      "markIntended": "有意为之",
+      "why": "为什么是有意为之",
+      "confirm": "标记为有意为之",
+      "unexclude": "仍然算作问题"
+    },
+    "annotate": {
+      "title": "元件编号",
+      "scope": "哪些元件",
+      "unannotated": "仅未编号的元件（R?）",
+      "all": "重新编号所有元件",
+      "order": "顺序",
+      "xThenY": "从左到右，再从上到下",
+      "yThenX": "从上到下，再从左到右",
+      "hundreds": "第 1 张图纸从 101 开始，第 2 张从 201 开始，…",
+      "run": "编号",
+      "done": "已更改位号：{{count}}"
+    },
+    "import": {
+      "action": "导入 KiCad 原理图…",
+      "description": "将 KiCad 6–10 的 .kicad_sch 作为新项目打开。",
+      "fileFilter": "KiCad 原理图",
+      "title": "已从 KiCad 导入",
+      "summary": "图纸：{{sheets}}，元件：{{symbols}}，导线：{{wires}}",
+      "clean": "已全部导入。",
+      "skipped": "未导入",
+      "skippedItem": "{{kind}} × {{count}}",
+      "duplicated": "多次使用的图纸（每次使用都成为单独的副本）",
+      "copies": "{{file}}：{{count}} 份副本",
+      "warnings": "警告"
+    },
+    "export": {
+      "action": "导出原理图（PDF、SVG）…",
+      "description": "将原理图保存为 PDF（所有图纸）或 SVG（单张图纸）。",
+      "title": "导出原理图",
+      "format": "格式",
+      "pdf": "PDF（多页）",
+      "svg": "SVG（单张图纸）",
+      "pages": "页面",
+      "all": "所有图纸",
+      "current": "仅当前图纸",
+      "monochrome": "白底黑线，用于打印",
+      "run": "导出…",
+      "done": "已保存 {{path}}"
+    },
+    "actions": {
+      "erc": "ERC",
+      "ercHint": "显示电气规则检查",
+      "annotate": "编号…",
+      "annotateDescription": "为元件编号：R1、R2、…",
+      "export": "导出…",
+      "import": "导入 KiCad…"
     }
   }
 }

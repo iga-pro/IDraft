@@ -19,6 +19,8 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose(): vo
   const language = useSettings((s) => s.language);
   const setTheme = useSettings((s) => s.setTheme);
   const setLanguage = useSettings((s) => s.setLanguage);
+  const keys = useSettings((s) => s.schematicKeys);
+  const setKeys = useSettings((s) => s.setSchematicKeys);
 
   return (
     <Dialog
@@ -77,6 +79,29 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose(): vo
                 />
                 {t(`languages.${l}`)}
               </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend className="mb-2 text-[13px] font-medium text-ink-soft">
+            {t('settings.schematicKeys')}
+          </legend>
+          <div className="inline-flex rounded-lg border border-line bg-raised p-0.5">
+            {(['blender', 'kicad'] as const).map((p) => (
+              <button
+                key={p}
+                type="button"
+                data-testid={`keys-${p}`}
+                aria-pressed={keys === p}
+                onClick={() => void setKeys(p)}
+                className={`rounded-md px-3 py-1.5 text-[13px] ${
+                  keys === p
+                    ? 'bg-surface font-medium text-ink shadow-sm'
+                    : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                {t(p === 'blender' ? 'settings.keysBlender' : 'settings.keysKicad')}
+              </button>
             ))}
           </div>
         </fieldset>

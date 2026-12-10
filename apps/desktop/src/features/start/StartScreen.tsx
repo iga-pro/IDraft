@@ -1,4 +1,4 @@
-import { FilePlus2, FolderOpen, X } from 'lucide-react';
+import { FileInput, FilePlus2, FolderOpen, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '../../stores/settings';
@@ -59,6 +59,15 @@ export function StartScreen() {
             onClick={() => projectActions.open()}
           />
         </div>
+        <button
+          type="button"
+          data-testid="import-kicad"
+          onClick={() => void projectActions.importKicad()}
+          className="mt-3 inline-flex items-center gap-2 rounded-md px-2 py-1 text-[13px] text-ink-soft hover:bg-raised hover:text-ink"
+        >
+          <FileInput size={15} />
+          {t('schematic.import.action')}
+        </button>
         <section className="mt-8">
           <h2 className="mb-2 text-xs font-semibold tracking-wider text-ink-faint uppercase">
             {t('start.recent')}

@@ -346,7 +346,10 @@
       "modelsDir": "3D models are kept in {{path}}",
       "license": "KiCad library license",
       "skipped": "Files skipped in the last import: {{count}}"
-    }
+    },
+    "schematicKeys": "Schematic keys",
+    "keysBlender": "Blender-style",
+    "keysKicad": "KiCad-style"
   },
   "languages": {
     "en": "English",
@@ -716,6 +719,72 @@
       "noSymbol": "Footprint only: nothing to place on a schematic",
       "units": "{{count}} units",
       "place": "Place"
+    },
+    "sheets": {
+      "title": "Sheets",
+      "hint": "Double-click opens a sheet; Backspace goes up a level"
+    },
+    "ercPanel": {
+      "title": "Electrical check (ERC)",
+      "check": "Check",
+      "honesty": "ERC checks connections, not what the circuit means: it will not catch a wrong value.",
+      "notRun": "Not checked yet. Press Check.",
+      "clean": "No problems found.",
+      "error": "Errors ({{count}})",
+      "warning": "Warnings ({{count}})",
+      "intended": "Intended ({{count}})",
+      "fix": "How to fix:",
+      "markIntended": "Intended",
+      "why": "Why this is intended",
+      "confirm": "Mark as intended",
+      "unexclude": "Not intended after all"
+    },
+    "annotate": {
+      "title": "Number parts",
+      "scope": "Which parts",
+      "unannotated": "Only parts without a number (R?)",
+      "all": "Renumber every part",
+      "order": "Order",
+      "xThenY": "Left to right, then top to bottom",
+      "yThenX": "Top to bottom, then left to right",
+      "hundreds": "Sheet 1 from 101, sheet 2 from 201, …",
+      "run": "Number parts",
+      "done": "References changed: {{count}}"
+    },
+    "import": {
+      "action": "Import KiCad schematic…",
+      "description": "Open a .kicad_sch from KiCad 6–10 as a new project.",
+      "fileFilter": "KiCad schematic",
+      "title": "Imported from KiCad",
+      "summary": "Sheets: {{sheets}}, parts: {{symbols}}, wires: {{wires}}",
+      "clean": "Everything was imported.",
+      "skipped": "Not imported",
+      "skippedItem": "{{kind}} × {{count}}",
+      "duplicated": "Sheets used more than once (each use became its own copy)",
+      "copies": "{{file}}: {{count}} copies",
+      "warnings": "Warnings"
+    },
+    "export": {
+      "action": "Export schematic (PDF, SVG)…",
+      "description": "Save the schematic as a PDF of all sheets or an SVG of one sheet.",
+      "title": "Export schematic",
+      "format": "Format",
+      "pdf": "PDF (pages)",
+      "svg": "SVG (one sheet)",
+      "pages": "Pages",
+      "all": "Every sheet",
+      "current": "Only the shown sheet",
+      "monochrome": "Black on white, for printing",
+      "run": "Export…",
+      "done": "Saved {{path}}"
+    },
+    "actions": {
+      "erc": "ERC",
+      "ercHint": "Show the electrical check",
+      "annotate": "Number parts…",
+      "annotateDescription": "Give parts numbers: R1, R2, …",
+      "export": "Export…",
+      "import": "Import KiCad…"
     }
   }
 }

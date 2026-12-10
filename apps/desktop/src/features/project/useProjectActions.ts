@@ -1,8 +1,11 @@
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
-import { confirmClose, type Origin } from '../../lib/ipc';
+import { confirmClose, type ImportResult, type Origin } from '../../lib/ipc';
 import { i18n } from '../../i18n';
 import { projectStore } from '../../stores/project';
 import { settingsStore } from '../../stores/settings';
+import { pushToast } from '../../stores/toasts';
+import { showImportReport } from '../schematic/ImportReport';
+import type { ExportOptions } from '../schematic/ExportDialog';
 import { askUnsaved } from './unsavedDialog';
 import { needsDiscardConfirm } from './unsavedGuard';
 
@@ -70,6 +73,46 @@ export const projectActions = {
     const current = projectStore().getState().state?.project?.name;
     if (name.trim() === '' || name.trim() === current) return;
     await projectStore().getState().run('project_set_name', { name });
+  },
+
+  /** Opens a KiCad schematic as a new project and shows what came in. */
+  async importKicad(): Promise<void> {
+    if (!(await projectActions.confirmDiscard())) return;
+    const chosen = await openDialog({
+      multiple: false,
+      directory: false,
+      filters: [{ name: i18n.t('schematic.import.fileFilter'), extensions: ['kicad_sch'] }],
+    });
+    if (typeof chosen !== 'string') return;
+    const r = await projectStore()
+      .getState()
+      .run<ImportResult>('import_kicad_schematic', { path: chosen });
+    if (r.ok) showImportReport(r.value.report);
+  },
+
+  /** Asks where to save, then writes the schematic as PDF or SVG. */
+  async exportSchematic(o: ExportOptions): Promise<void> {
+    const project = projectStore().getState().state?.project;
+    if (!project) return;
+    const chosen = await saveDialog({
+      filters: [{ name: o.format.toUpperCase(), extensions: [o.format] }],
+      defaultPath: `${project.name}.${o.format}`,
+    });
+    if (!chosen) return;
+    const path = chosen.toLowerCase().endsWith(`.${o.format}`) ? chosen : `${chosen}.${o.format}`;
+    const r =
+      o.format === 'pdf'
+        ? await projectStore()
+            .getState()
+            .run('export_pdf', {
+              path,
+              monochrome: o.monochrome,
+              ...(o.sheets ? { sheets: o.sheets } : {}),
+            })
+        : await projectStore()
+            .getState()
+            .run('export_svg', { path, ...(o.sheets ? { sheet: o.sheets[0] } : {}) });
+    if (r.ok) pushToast({ kind: 'info', key: 'schematic.export.done', params: { path } });
   },
 
   undo: () =>

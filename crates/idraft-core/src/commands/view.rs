@@ -166,6 +166,10 @@ pub struct HighlightParams {
     /// A net to show on every sheet (name or alias).
     #[serde(default)]
     pub net: Option<String>,
+    /// The net at a point of a sheet (a wire, pin or label there), shown on
+    /// every sheet.
+    #[serde(default)]
+    pub at: Option<SheetPoint>,
     /// How long, 1–30 s. Default 5.
     #[serde(default)]
     pub seconds: Option<u32>,
@@ -178,13 +182,21 @@ pub struct Shown {
     pub ids: Vec<EntityId>,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SheetPoint {
+    pub sheet: EntityId,
+    /// `[x, y]` mm.
+    pub point: Pt,
+}
+
 fn view_highlight(ctx: &mut Ctx, p: HighlightParams) -> Result<Shown, CoreError> {
     let seconds = p.seconds.unwrap_or(5);
     if !(1..=30).contains(&seconds) {
         return Err(invalid(format!("seconds must be 1–30, got {seconds}")));
     }
-    if p.ids.is_empty() && p.net.is_none() {
-        return Err(invalid("give `ids`, `net` or both"));
+    if p.ids.is_empty() && p.net.is_none() && p.at.is_none() {
+        return Err(invalid("give `ids`, `net` or `at`"));
     }
     let mut ids = p.ids;
     {
@@ -193,13 +205,23 @@ fn view_highlight(ctx: &mut Ctx, p: HighlightParams) -> Result<Shown, CoreError>
         if let Some(id) = ids.iter().find(|id| !doc.entities.contains_key(id)) {
             return Err(not_found(format!("entity {} not found", id.0)));
         }
+        let c = conn.get(doc);
+        let mut groups = Vec::new();
         if let Some(name) = &p.net {
-            let c = conn.get(doc);
             let group = c
                 .nets()
                 .iter()
                 .find(|g| g.name == *name || g.aliases.contains(name))
                 .ok_or_else(|| not_found(format!("no net named {name}")))?;
+            groups.push(group);
+        }
+        if let Some(at) = &p.at {
+            let net = c
+                .net_of(&at.sheet, at.point)
+                .ok_or_else(|| not_found("no net at that point"))?;
+            groups.push(&c.nets()[net.0]);
+        }
+        for group in groups {
             for (s, k) in &group.members {
                 let Some(sub) = c.subnet(s, *k) else { continue };
                 ids.extend(sub.wires.iter().cloned());

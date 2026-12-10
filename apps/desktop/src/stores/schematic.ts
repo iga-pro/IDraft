@@ -3,6 +3,7 @@ import {
   executeCommand,
   isCoreError,
   type Chunk,
+  type Origin,
   type Scene,
   type SheetInfo,
   type Target,
@@ -15,6 +16,15 @@ export interface SchematicDeps {
 }
 
 export type { Tool, ToolArgs };
+
+/** Where the canvas should look: set by `focusOn`, a new object each time. */
+export interface FocusRequest {
+  /** Millimetres. */
+  at: [number, number];
+}
+
+/** How long the window shows what an agent just changed. */
+export const AGENT_FLASH_SECONDS = 3;
 
 export interface SchematicState {
   /** The shown sheet; `null` while nothing is loaded or the project has no sheets. */
@@ -32,6 +42,7 @@ export interface SchematicState {
   violations: Violation[];
   /** Objects shown highlighted for a while (`view_highlight`, ERC). */
   highlight: Set<string>;
+  focus: FocusRequest | null;
 
   /** Shows a sheet (the root sheet when none is given) with one scene call. */
   loadSheet(sheet?: string): Promise<void>;
@@ -44,6 +55,10 @@ export interface SchematicState {
   setTool(tool: Tool, args?: ToolArgs): void;
   setViolations(violations: Violation[]): void;
   setHighlight(ids: string[], seconds: number): void;
+  /** Flashes what an agent's command changed, so the person sees it happen. */
+  flashAgentChanges(e: { changed: Target[]; origin: Origin; ok: boolean }): void;
+  /** Opens the sheet of a place, selects its objects and centres the view on it. */
+  focusOn(place: { sheet: string; at: [number, number]; objects: string[] }): Promise<void>;
 }
 
 const frameOf = (sheet: string) => `frame:${sheet}`;
@@ -97,6 +112,7 @@ export function createSchematicStore(deps: SchematicDeps) {
       toolArgs: {},
       violations: [],
       highlight: new Set(),
+      focus: null,
 
       loadSheet,
 
@@ -117,7 +133,8 @@ export function createSchematicStore(deps: SchematicDeps) {
         }
         // Another sheet was opened meanwhile: its scene is already current.
         if (get().sheet !== sheet) return;
-        const chunks = new Map(get().chunks);
+        const before = get().chunks;
+        const chunks = new Map(before);
         const fresh = new Map(scene.chunks.map((c) => [c.owner, c]));
         for (const id of owners) {
           for (const owner of [id, frameOf(id)]) {
@@ -133,6 +150,13 @@ export function createSchematicStore(deps: SchematicDeps) {
           hover: hover !== null && chunks.has(hover) ? hover : null,
           version: s.version + 1,
         }));
+        // A sheet changed, or something off this sheet did (a new sheet, a
+        // part on another one): the sheet tree may be out of date.
+        const known = new Set(get().sheets.map((x) => x.id));
+        if (owners.some((id) => known.has(id) || (!before.has(id) && !fresh.has(id)))) {
+          const list = await listSheets();
+          if (get().sheet === sheet) set({ sheets: list });
+        }
       },
 
       clear() {
@@ -144,6 +168,7 @@ export function createSchematicStore(deps: SchematicDeps) {
           hover: null,
           violations: [],
           highlight: new Set(),
+          focus: null,
           version: s.version + 1,
         }));
       },
@@ -171,6 +196,17 @@ export function createSchematicStore(deps: SchematicDeps) {
           highlightTimer = null;
           set({ highlight: new Set() });
         }, seconds * 1000);
+      },
+
+      flashAgentChanges({ changed, origin, ok }) {
+        if (!ok || origin.kind !== 'agent') return;
+        const ids = changed.flatMap((t) => (t.kind === 'entity' ? [t.id] : []));
+        if (ids.length) get().setHighlight(ids, AGENT_FLASH_SECONDS);
+      },
+
+      async focusOn({ sheet, at, objects }) {
+        if (get().sheet !== sheet) await loadSheet(sheet);
+        set({ selection: new Set(objects), focus: { at } });
       },
     };
   });

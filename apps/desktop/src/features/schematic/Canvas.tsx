@@ -1,7 +1,7 @@
 import { autoDetectRenderer, Container, type Renderer } from 'pixi.js';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { executeCommand, type Bbox } from '../../lib/ipc';
+import { executeCommand, isCoreError, type Bbox } from '../../lib/ipc';
 import { schematicStore, useSchematic } from '../../stores/schematic';
 import { useSettings } from '../../stores/settings';
 import { pushToast } from '../../stores/toasts';
@@ -9,6 +9,7 @@ import type { Theme } from '../../theme/theme';
 import { hitTest, pinEndAt } from './hitTest';
 import { actionFor, keyOf, type Action } from './keymaps';
 import { EDIT_FIELD_EVENT } from './PropertiesPanel';
+import { childSheetOf, parentOf } from './SheetTree';
 import { anchorOf, copyItems, pasteCommands, type Clip } from './tools/clipboard';
 import {
   isToolAction,
@@ -36,6 +37,8 @@ const HIT_PX = 5;
 const WHEEL_ZOOM = 1.0022;
 /** Nanometres per millimetre: the scene is in nm, commands take mm. */
 const NM = 1_000_000;
+/** Looking at a place (an ERC violation) zooms in at least this far, px/mm. */
+const FOCUS_SCALE = 4;
 /** A duplicate lands this far from the original. */
 const DUPLICATE_OFFSET: Mm = [2.54, 2.54];
 
@@ -302,6 +305,26 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
     [],
   );
 
+  // Look at the place `focusOn` asks for (an ERC violation, …).
+  useEffect(
+    () =>
+      schematicStore.subscribe((s, prev) => {
+        const l = live.current;
+        const el = host.current;
+        if (!s.focus || s.focus === prev.focus || !l || !el) return;
+        const scale = Math.max(l.view.scale, FOCUS_SCALE);
+        const [x, y] = [s.focus.at[0] * NM, s.focus.at[1] * NM];
+        l.view = {
+          scale,
+          x: x - (el.clientWidth / 2) * (NM / scale),
+          y: y - (el.clientHeight / 2) * (NM / scale),
+        };
+        redraw();
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   // Remember the view per sheet.
   useEffect(() => {
     const l = live.current;
@@ -343,6 +366,15 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
     if (e.button !== 0 || !l) return;
     const s = schematicStore.getState();
     const { world, mm } = pointer(e);
+    if (e.altKey && s.sheet) {
+      // Alt+click shows the whole net under the pointer, on every sheet.
+      executeCommand('view_highlight', { at: { sheet: s.sheet, point: mm } }).catch(
+        (err: unknown) => {
+          if (!isCoreError(err) || err.code !== 'not_found') console.warn(err);
+        },
+      );
+      return;
+    }
     const hit = hitTest(s.chunks.values(), world, HIT_PX, l.view.scale);
     if (active.current.kind === 'select' && !(active.current.state.drag?.held ?? false)) {
       if (e.shiftKey) {
@@ -389,6 +421,26 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
     if (e.button === 0 && live.current) feed({ type: 'up', at: pointer(e).mm });
   };
 
+  const onDoubleClick = (e: React.MouseEvent) => {
+    const l = live.current;
+    if (!l) return;
+    const { world, mm } = pointer(e);
+    if (active.current.kind !== 'select') {
+      feed({ type: 'dblclick', at: mm });
+      return;
+    }
+    // Double-clicking a sheet box opens the sheet inside it.
+    const s = schematicStore.getState();
+    const hit = hitTest(s.chunks.values(), world, HIT_PX, l.view.scale);
+    if (!hit) return;
+    executeCommand('sch_get', { id: hit })
+      .then((got) => {
+        const child = childSheetOf(got);
+        if (child) return schematicStore.getState().loadSheet(child);
+      })
+      .catch((err: unknown) => console.warn(err));
+  };
+
   const copy = async () => {
     const ids = [...schematicStore.getState().selection];
     if (!ids.length) return null;
@@ -411,6 +463,15 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
     if (e.key === 'Home') {
       e.preventDefault();
       fitSheet();
+      return;
+    }
+    if (e.key === 'Backspace' && !e.ctrlKey && !e.altKey) {
+      // Up to the parent sheet.
+      const parent = parentOf(s.sheets, s.sheet);
+      if (parent) {
+        e.preventDefault();
+        void s.loadSheet(parent);
+      }
       return;
     }
     if (e.key === 'F2') {
@@ -466,7 +527,7 @@ export function Canvas({ onToolAction }: { onToolAction(a: Action): void }) {
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
-      onDoubleClick={(e) => live.current && feed({ type: 'dblclick', at: pointer(e).mm })}
+      onDoubleClick={onDoubleClick}
       onPointerLeave={() => schematicStore.getState().setHover(null)}
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={onKeyDown}

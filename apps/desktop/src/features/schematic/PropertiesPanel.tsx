@@ -133,7 +133,7 @@ export function PropertiesPanel({ execute = executeCommand }: { execute?: Execut
       ref={panel}
       data-testid="properties"
       aria-label={t('schematic.props.title')}
-      className="flex w-64 shrink-0 flex-col gap-3 overflow-y-auto border-l border-line bg-surface p-4 text-[13px] text-ink-soft"
+      className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 text-[13px] text-ink-soft"
     >
       <h2 className="text-[13px] font-semibold text-ink">{t('schematic.props.title')}</h2>
       {body}

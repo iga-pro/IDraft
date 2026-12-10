@@ -6,7 +6,8 @@ import { Toaster } from '../components/Toast';
 import { TopBar } from '../components/TopBar';
 import { JobProgress } from '../features/library/JobProgress';
 import { LibraryView } from '../features/library/LibraryView';
-import { SchematicView } from '../features/schematic/SchematicView';
+import { ImportReportDialog, useImportReport } from '../features/schematic/ImportReport';
+import { SchematicView, type SchematicDialog } from '../features/schematic/SchematicView';
 import { SideRail, type MainView } from '../features/library/SideRail';
 import { AboutDialog } from '../features/about/AboutDialog';
 import { ConnectDialog } from '../features/connect/ConnectDialog';
@@ -78,6 +79,8 @@ export function App() {
   const [connectOpen, setConnectOpen] = useState(false);
   const [reverting, setReverting] = useState(false);
   const [view, setView] = useState<MainView>('schematic');
+  const [schDialog, setSchDialog] = useState<SchematicDialog | null>(null);
+  const importReport = useImportReport((s) => s.report);
   const libraryJobs = useLibrary((s) => s.overview?.jobs ?? NO_JOBS);
   const transactionOwner = useProject((s) => s.state?.transaction_owner ?? null);
   const firstRunAcknowledged = useSettings((s) => s.firstRunAcknowledged);
@@ -106,7 +109,11 @@ export function App() {
     const unlisteners = [
       onStateChanged((e) => {
         store.getState().setState(e.state);
-        void schematicStore.getState().applyChanged(e.changed).catch(reportSchematicError);
+        const sch = schematicStore.getState();
+        void sch
+          .applyChanged(e.changed)
+          .then(() => sch.flashAgentChanges(e))
+          .catch(reportSchematicError);
       }),
       onHighlight((h) => schematicStore.getState().setHighlight(h.ids, h.seconds)),
       onAgentActivity((e) => agents.getState().push(e)),
@@ -187,7 +194,7 @@ export function App() {
             }
           />
         ) : hasProject ? (
-          <SchematicView />
+          <SchematicView dialog={schDialog} onDialog={setSchDialog} />
         ) : (
           <StartScreen />
         )}
@@ -211,6 +218,37 @@ export function App() {
             description: t('connect.paletteDescription'),
             run: () => setConnectOpen(true),
           },
+          {
+            id: 'ui.import_kicad',
+            title: t('schematic.import.action'),
+            description: t('schematic.import.description'),
+            run: () => {
+              setView('schematic');
+              void projectActions.importKicad();
+            },
+          },
+          ...(hasProject
+            ? [
+                {
+                  id: 'ui.export_schematic',
+                  title: t('schematic.export.action'),
+                  description: t('schematic.export.description'),
+                  run: () => {
+                    setView('schematic');
+                    setSchDialog('export');
+                  },
+                },
+                {
+                  id: 'ui.annotate',
+                  title: t('schematic.annotate.title'),
+                  description: t('schematic.actions.annotateDescription'),
+                  run: () => {
+                    setView('schematic');
+                    setSchDialog('annotate');
+                  },
+                },
+              ]
+            : []),
         ]}
       />
       <ConnectDialog open={connectOpen} onClose={() => setConnectOpen(false)} />
@@ -229,6 +267,10 @@ export function App() {
         }}
       />
       <UnsavedDialog />
+      <ImportReportDialog
+        report={importReport}
+        onClose={() => useImportReport.setState({ report: null })}
+      />
       <AgentPanel
         open={agentPanelOpen}
         onClose={() => setAgentPanelOpen(false)}

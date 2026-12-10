@@ -201,3 +201,32 @@ fn highlight_reaches_the_window() {
     assert!(seen[0].0.contains(&id), "the part on the net");
     assert!(seen[0].0.len() >= 3, "the part and both wire segments");
 }
+
+#[test]
+fn highlight_net_at_a_point() {
+    let window = Arc::new(Window::default());
+    let mut e = Engine::new()
+        .with_library(SchLib::new())
+        .with_viewer(window.clone());
+    run(&mut e, "project_new", json!({"name": "V"}));
+    let id = drawing(&mut e);
+    let sheet = run(&mut e, "sch_list_sheets", json!({}))["sheets"][0]["id"].clone();
+    // A point inside the wire's second segment.
+    let out = run(
+        &mut e,
+        "view_highlight",
+        json!({"at": {"sheet": sheet, "point": [63.5, 38.1]}}),
+    );
+    let id: EntityId = serde_json::from_value(id).unwrap();
+    let ids: Vec<EntityId> = serde_json::from_value(out["ids"].clone()).unwrap();
+    assert!(ids.contains(&id), "the part on the net");
+    // Nothing there: no net, nothing shown.
+    let err = e
+        .execute(
+            "view_highlight",
+            json!({"at": {"sheet": sheet, "point": [10.0, 10.0]}}),
+            Origin::Human,
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::NotFound);
+}

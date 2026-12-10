@@ -88,18 +88,33 @@ const DIRS: [(i64, i64); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
 /// corners (both ends included), or `None` when there is none within the
 /// search limits. Both ends must lie on the grid.
 pub fn route(obs: &Obstacles, from: Pt, to: Pt, grid: Nm) -> Option<Vec<Pt>> {
-    if grid <= 0 || [from.x, from.y, to.x, to.y].iter().any(|v| v % grid != 0) {
+    route_any(obs, &[from], &[to], grid)
+}
+
+/// Like [`route`], from any of `from` to any of `to` (each a set of points
+/// already connected together, such as a pin and the wires on it). Points
+/// off the grid are left out; `None` when none of either set is on it.
+pub fn route_any(obs: &Obstacles, from: &[Pt], to: &[Pt], grid: Nm) -> Option<Vec<Pt>> {
+    if grid <= 0 {
         return None;
     }
-    if from == to {
-        return Some(vec![from]);
+    let on_grid = |p: &&Pt| p.x % grid == 0 && p.y % grid == 0;
+    let from: Vec<Pt> = from.iter().filter(on_grid).copied().collect();
+    let to: Vec<Pt> = to.iter().filter(on_grid).copied().collect();
+    if from.is_empty() || to.is_empty() {
+        return None;
+    }
+    if let Some(p) = from.iter().find(|p| to.contains(p)) {
+        return Some(vec![*p]);
     }
     let cell = |p: Pt| (p.x / grid, p.y / grid);
-    let (fc, tc) = (cell(from), cell(to));
-    let x0 = fc.0.min(tc.0) - MARGIN_CELLS;
-    let y0 = fc.1.min(tc.1) - MARGIN_CELLS;
-    let w = (fc.0.max(tc.0) + MARGIN_CELLS - x0 + 1) as usize;
-    let h = (fc.1.max(tc.1) + MARGIN_CELLS - y0 + 1) as usize;
+    let fcs: Vec<(i64, i64)> = from.iter().map(|p| cell(*p)).collect();
+    let tcs: Vec<(i64, i64)> = to.iter().map(|p| cell(*p)).collect();
+    let all = || fcs.iter().chain(&tcs);
+    let x0 = all().map(|c| c.0).min()? - MARGIN_CELLS;
+    let y0 = all().map(|c| c.1).min()? - MARGIN_CELLS;
+    let w = (all().map(|c| c.0).max()? + MARGIN_CELLS - x0 + 1) as usize;
+    let h = (all().map(|c| c.1).max()? + MARGIN_CELLS - y0 + 1) as usize;
     let n = w * h;
     let idx = |c: (i64, i64)| -> Option<usize> {
         let (dx, dy) = (c.0 - x0, c.1 - y0);
@@ -167,21 +182,33 @@ pub fn route(obs: &Obstacles, from: Pt, to: Pt, grid: Nm) -> Option<Vec<Pt>> {
             }
         }
     }
-    let (fi, ti) = (idx(fc)?, idx(tc)?);
-    blocked[fi] = false;
-    blocked[ti] = false;
+    let mut target = vec![false; n];
+    for c in &tcs {
+        let i = idx(*c)?;
+        blocked[i] = false;
+        target[i] = true;
+    }
 
-    // A* over (cell, incoming direction); direction 4 = none (the start).
+    // A* over (cell, incoming direction); direction 4 = none (a start).
     let hcost = |c: (i64, i64)| -> u32 {
-        let (dx, dy) = ((c.0 - tc.0).abs(), (c.1 - tc.1).abs());
-        (dx + dy) as u32 + if dx != 0 && dy != 0 { TURN_PENALTY } else { 0 }
+        tcs.iter()
+            .map(|tc| {
+                let (dx, dy) = ((c.0 - tc.0).abs(), (c.1 - tc.1).abs());
+                (dx + dy) as u32 + if dx != 0 && dy != 0 { TURN_PENALTY } else { 0 }
+            })
+            .min()
+            .unwrap_or(0)
     };
     let mut best = vec![u32::MAX; n * 5];
     let mut prev = vec![usize::MAX; n * 5];
     let mut heap = BinaryHeap::new();
-    let s0 = fi * 5 + 4;
-    best[s0] = 0;
-    heap.push(Reverse((hcost(fc), 0u32, s0)));
+    for c in &fcs {
+        let fi = idx(*c)?;
+        blocked[fi] = false;
+        let s0 = fi * 5 + 4;
+        best[s0] = 0;
+        heap.push(Reverse((hcost(*c), 0u32, s0)));
+    }
     let mut expanded = 0;
     let mut goal = None;
     while let Some(Reverse((_, g, s))) = heap.pop() {
@@ -189,7 +216,7 @@ pub fn route(obs: &Obstacles, from: Pt, to: Pt, grid: Nm) -> Option<Vec<Pt>> {
             continue;
         }
         let (i, d) = (s / 5, s % 5);
-        if i == ti {
+        if target[i] {
             goal = Some(s);
             break;
         }

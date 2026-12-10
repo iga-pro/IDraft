@@ -271,3 +271,37 @@ fn pin_reference_errors() {
     );
     assert!(!out["wire_ids"].as_array().unwrap().is_empty());
 }
+
+#[test]
+fn reaches_a_pin_wired_on_every_side() {
+    let (mut e, _) = sch_engine();
+    r(&mut e, "R1", [50.8, 50.8], None);
+    r(&mut e, "R2", [76.2, 50.8], None);
+    // R1.2 already has wires from the left, the right and below; its body
+    // is above. The new wire ends on one of those wires instead.
+    for to in [[45.72, 54.61], [55.88, 54.61], [50.8, 59.69]] {
+        run(
+            &mut e,
+            "sch_add_wire",
+            json!({"points": [[50.8, 54.61], to]}),
+        );
+    }
+    let before = wires(&doc(&e)).len();
+    let out = connect(&mut e, "R2.2", "R1.2");
+    assert!(out["via_labels"].is_null(), "{out}");
+    assert!(wires(&doc(&e)).len() > before);
+    assert_eq!(net_of(&mut e, "R1", "2"), vec!["R1.2", "R2.2"]);
+}
+
+#[test]
+fn already_connected_pins_need_nothing() {
+    let (mut e, _) = sch_engine();
+    r(&mut e, "R1", [50.8, 50.8], None);
+    r(&mut e, "R2", [76.2, 50.8], None);
+    connect(&mut e, "R1.2", "R2.2");
+    let before = wires(&doc(&e));
+    let out = connect(&mut e, "R2.2", "R1.2");
+    assert_eq!(out["wire_ids"], json!([]));
+    assert!(out["via_labels"].is_null());
+    assert_eq!(wires(&doc(&e)), before);
+}

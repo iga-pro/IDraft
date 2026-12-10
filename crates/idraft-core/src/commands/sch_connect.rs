@@ -12,8 +12,8 @@ use crate::registry::{CommandKind, Registry, TypedCommand};
 use crate::schematic::connectivity::{Connectivity, natural_cmp};
 use crate::schematic::geom::{lib_of, pin_points};
 use crate::schematic::model::{Label, LabelKind, LabelShape};
-use crate::schematic::route::{Obstacles, part_outline, route};
-use crate::schematic::units::{Pt, Rot};
+use crate::schematic::route::{Obstacles, part_outline, route_any};
+use crate::schematic::units::{Nm, Pt, Rot};
 
 /// A pin: `"R1.2"` (reference and pin number) or `{"id": ..., "pin": "2"}`.
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
@@ -185,10 +185,53 @@ enum Plan {
     },
 }
 
+/// A pin and every grid point of the wires already on it (on its sheet):
+/// a new wire may end on any of them.
+fn reachable(doc: &Document, c: &Connectivity, p: &PinAt, grid: Nm) -> Vec<Pt> {
+    let mut pts = vec![p.at];
+    let Some(net) = c.net_of(&p.sheet, p.at) else {
+        return pts;
+    };
+    for (s, k) in &c.nets()[net.0].members {
+        if *s != p.sheet {
+            continue;
+        }
+        let Some(sub) = c.subnet(s, *k) else { continue };
+        for id in &sub.wires {
+            let Some(Entity::Wire(w)) = doc.entities.get(id) else {
+                continue;
+            };
+            let (lo, hi) = (w.a.min(w.b), w.a.max(w.b));
+            if lo.y == hi.y && lo.y % grid == 0 {
+                let start = lo.x.div_euclid(grid) + i64::from(lo.x.rem_euclid(grid) != 0);
+                pts.extend((start..=hi.x.div_euclid(grid)).map(|k| Pt::new(k * grid, lo.y)));
+            } else if lo.x == hi.x && lo.x % grid == 0 {
+                let (y0, y1) = (lo.y.min(hi.y), lo.y.max(hi.y));
+                let start = y0.div_euclid(grid) + i64::from(y0.rem_euclid(grid) != 0);
+                pts.extend((start..=y1.div_euclid(grid)).map(|k| Pt::new(lo.x, k * grid)));
+            }
+        }
+    }
+    pts.sort();
+    pts.dedup();
+    pts
+}
+
 fn plan(doc: &Document, c: &Connectivity, a: &PinAt, b: &PinAt) -> Plan {
+    // Already on one net: nothing to draw.
+    if a.sheet == b.sheet
+        && let (Some(na), Some(nb)) = (c.net_of(&a.sheet, a.at), c.net_of(&b.sheet, b.at))
+        && na == nb
+    {
+        return Plan::Wire {
+            sheet: a.sheet.clone(),
+            path: vec![],
+        };
+    }
     if a.sheet == b.sheet {
         let grid = settings(doc).grid;
-        if let Some(path) = route(&Obstacles::of_sheet(doc, &a.sheet), a.at, b.at, grid) {
+        let (from, to) = (reachable(doc, c, a, grid), reachable(doc, c, b, grid));
+        if let Some(path) = route_any(&Obstacles::of_sheet(doc, &a.sheet), &from, &to, grid) {
             return Plan::Wire {
                 sheet: a.sheet.clone(),
                 path,

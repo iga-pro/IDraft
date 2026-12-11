@@ -52,6 +52,44 @@ fn busy_when_other_origin_has_open_transaction() {
 }
 
 #[test]
+fn window_reads_during_agent_step() {
+    // The window draws what an agent is doing while its step is still open;
+    // only changes wait for the step to end.
+    let mut e = engine_with_project("Board");
+    let a = agent("claude-code");
+    e.execute("begin_transaction", json!({"label": "work"}), a.clone())
+        .unwrap();
+    e.execute("project_set_name", json!({"name": "By agent"}), a.clone())
+        .unwrap();
+    e.execute("sch_add_sheet", json!({"name": "Power"}), a.clone())
+        .unwrap();
+
+    let info = e
+        .execute("project_info", json!({}), Origin::Human)
+        .unwrap()
+        .result;
+    assert_eq!(info["name"], "By agent");
+    let sheets = e
+        .execute("sch_list_sheets", json!({}), Origin::Human)
+        .unwrap()
+        .result;
+    assert!(sheets.to_string().contains("Power"), "{sheets}");
+
+    let err = e
+        .execute(
+            "project_set_name",
+            json!({"name": "By human"}),
+            Origin::Human,
+        )
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Busy);
+    let err = e
+        .execute("project_info", json!({}), agent("cursor"))
+        .unwrap_err();
+    assert_eq!(err.code, ErrorCode::Busy);
+}
+
+#[test]
 fn human_transaction_makes_agents_busy() {
     let mut e = engine_with_project("Board");
     run(&mut e, "begin_transaction", json!({"label": "mine"}));

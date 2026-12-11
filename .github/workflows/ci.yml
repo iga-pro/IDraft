@@ -44,6 +44,8 @@ jobs:
           git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
           git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
           git checkout -q --force FETCH_HEAD
+          # Later steps run package scripts; they must not find the token.
+          git config --local --unset-all http.https://github.com/.extraheader
           git log -1 --format='Checked out %H'
 
       - name: Free disk space
@@ -158,6 +160,8 @@ jobs:
           git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
           git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
           git checkout -q --force FETCH_HEAD
+          # Later steps run package scripts; they must not find the token.
+          git config --local --unset-all http.https://github.com/.extraheader
           git log -1 --format='Checked out %H'
 
       - name: KiCad 10

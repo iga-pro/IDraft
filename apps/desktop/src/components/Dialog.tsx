@@ -49,20 +49,20 @@ export function Dialog({
         aria-modal="true"
         tabIndex={-1}
         data-testid={testId}
-        className={`w-full ${width} overflow-hidden rounded-xl border bg-surface shadow-2xl outline-none ${
+        className={`flex max-h-[calc(100vh-3rem)] w-full ${width} flex-col overflow-hidden rounded-xl border bg-surface shadow-2xl outline-none ${
           tone === 'danger' ? 'border-danger' : 'border-line'
         }`}
       >
         <div
-          className={`border-b px-5 py-3.5 text-[15px] font-semibold ${
+          className={`shrink-0 border-b px-5 py-3.5 text-[15px] font-semibold ${
             tone === 'danger' ? 'border-danger/40 bg-danger-soft text-danger' : 'border-line'
           }`}
         >
           {title}
         </div>
-        <div className="px-5 py-4 text-ink-soft">{children}</div>
+        <div className="min-h-0 overflow-y-auto px-5 py-4 text-ink-soft">{children}</div>
         {actions && (
-          <div className="flex justify-end gap-2 border-t border-line bg-raised px-5 py-3">
+          <div className="flex shrink-0 justify-end gap-2 border-t border-line bg-raised px-5 py-3">
             {actions}
           </div>
         )}

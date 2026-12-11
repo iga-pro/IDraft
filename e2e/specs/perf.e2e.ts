@@ -66,7 +66,12 @@ describe('Schematic canvas speed (report only)', () => {
     await browser.waitUntil(
       async () => {
         if (await byId('first-run-ack').isExisting()) await byId('first-run-ack').click();
-        return (await byId('new-project').isClickable()) && !(await byId('first-run').isExisting());
+        if (await byId('donate-close').isEnabled().catch(() => false)) await byId('donate-close').click();
+        return (
+          (await byId('new-project').isClickable()) &&
+          !(await byId('first-run').isExisting()) &&
+          !(await byId('donate-dialog').isExisting())
+        );
       },
       { timeoutMsg: 'the start screen never showed' },
     );

@@ -69,3 +69,18 @@ fn empty_input_is_an_error() {
     assert!(parse("   \n").is_err());
     assert!(parse("atom").is_err());
 }
+
+#[test]
+fn refuses_lists_nested_deeper_than_any_kicad_file() {
+    // A crafted file a million lists deep must be an error, not a crash: the
+    // parsed tree would overflow the stack when dropped or walked.
+    let n = 1_000_000;
+    let text = format!("{}{}", "(a ".repeat(n), ")".repeat(n));
+    let err = parse(&text).unwrap_err();
+    assert!(err.message.contains("nested"), "{}", err.message);
+    assert_eq!(err.pos.line, 1);
+
+    let ok = 200;
+    let text = format!("{}{}", "(a ".repeat(ok), ")".repeat(ok));
+    assert!(parse(&text).is_ok());
+}

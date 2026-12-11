@@ -445,7 +445,10 @@
     "tonNote": "Toncoin · GRAM · USDT（TON 网络）",
     "copy": "复制地址",
     "copied": "已复制",
-    "networkWarning": "请仅通过地址旁标注的网络转账，通过其他网络发送的资产可能会丢失。"
+    "networkWarning": "请仅通过地址旁标注的网络转账，通过其他网络发送的资产可能会丢失。",
+    "show": "显示",
+    "showQr": "显示 {{coin}} 的二维码",
+    "hideQr": "隐藏 {{coin}} 的二维码"
   },
   "integrity": {
     "title": "此 IDraft 副本不是正版",

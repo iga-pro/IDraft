@@ -249,9 +249,18 @@ them, so workflows check out with `git init --object-format=sha256`.
   binary, built by `scripts/release/sidecar.mjs`; it is a separate config
   because `tauri-build` requires the file to exist, which plain `cargo build`
   and `cargo test` should not.
-- **Future agent vision** (`view_screenshot_2d`, `view_screenshot_3d` with a
-  camera the agent chooses) is specified in the stage 2 design, section 9, and
-  arrives with the editors and the 3D view.
+- **Agent vision.** `view_screenshot_2d` arrived with the schematic editor
+  (stage 4, see §11). `view_screenshot_3d` comes with the 3D view (stage 8);
+  its contract is fixed now so agents and plugins can rely on it:
+  - the view is either `view` (`top | bottom | front | back | left | right |
+    iso`) or `camera`, an angle the agent chooses: `azimuth_deg` (turn around
+    the vertical, 0 = from the front), `elevation_deg` (−90 below … 90 above),
+    `distance_mm` (default: whole board in frame), `target_mm` (default: board
+    centre), `fov_deg` (default 35);
+  - `width`, `height` as for 2D (default 1600×1000, at most 4096),
+    `show_components` (default `true`), `background`;
+  - rendered offscreen, so it works with `--headless`; the answer returns the
+    camera actually used, so the agent can repeat or adjust the angle.
 
 ## 10. Component libraries (stage 3)
 

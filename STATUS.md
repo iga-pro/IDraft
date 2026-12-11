@@ -1,6 +1,6 @@
 # Status
 
-[Русская версия](STATUS.ru.md) · Plan: [IDraft-prompt.md](IDraft-prompt.md) section 9
+[Русская версия](STATUS.ru.md)
 
 ## Stage 4: schematic and ERC (done)
 
@@ -60,7 +60,7 @@
 - "Connect AI" dialog for Claude Code, Claude Desktop, Cursor, Gemini CLI and Codex CLI; Claude Desktop and Cursor settings are added automatically with a `.bak` copy. Settings → AI agents: on/off, port, token.
 - `idraft --headless [--idle-exit <secs>]`, `idraft --mcp-stdio`, and the `idraft-mcp` stdio bridge, installed with every package; it starts IDraft in the background when needed and follows token and port changes. AppImage installs point clients at the image itself. One running IDraft at a time (a second launch focuses the window); the window takes the project and its undo history over from a background IDraft.
 - Release: `idraft-mcp` hashes in `SHA256SUMS.json` and in the self check; every installer is checked with an MCP round trip. CI: MCP Inspector, stdio smoke on Windows and Linux, e2e with a live agent.
-- Contract of the future agent-vision tools, including a 3D screenshot from a camera angle the agent chooses: [design §9](docs/superpowers/specs/2026-12-09-stage2-mcp-design.md).
+- Contract of the future agent-vision tools, including a 3D screenshot from a camera angle the agent chooses: [architecture §9](docs/ARCHITECTURE.md#9-mcp-server-and-agents-stage-2).
 - Guides: [connecting clients](docs/agents/clients.md), [for agents](docs/agents/getting-started.md).
 
 **Not done yet / known issues**

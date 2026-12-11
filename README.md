@@ -89,7 +89,11 @@ official sources.
 
 **Network requests IDraft makes:** on start, one request for
 `SHA256SUMS.json` of the running version, and one for `latest.json` (update
-check), both to `github.com`. Nothing else is sent; there is no telemetry.
+check), both to `github.com`. Component libraries: KiCad's official libraries
+and 3D models are downloaded from `gitlab.com` only when you ask, and once
+they are installed IDraft asks `gitlab.com` at most once a day whether a newer
+version is out. Nothing about you or your projects is sent; there is no
+telemetry.
 The MCP server for AI agents listens on `127.0.0.1` only (this computer) and
 can be turned off in *Settings → AI agents*.
 
@@ -104,7 +108,8 @@ IDraft is free and always will be. If it helps you:
 | Toncoin · GRAM · USDT | TON | `UQCVmgKDi8aYhZojkTXYvy93tJDVKxQOpmbFSeBmEXxmFEwH` |
 
 Send only on the network shown. QR codes are in the app: *Help → Support the
-project*.
+project*. The same window appears once after the first-launch notice and can
+be closed after 2 seconds.
 
 ## Build from source
 
@@ -122,6 +127,10 @@ pnpm tauri build --config src-tauri/tauri.bundle.conf.json  # installers, with i
 Your own builds are marked "unofficial build" and do not check themselves or
 auto-update. More: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 [docs/RELEASING.md](docs/RELEASING.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+Please report vulnerabilities privately: see [SECURITY.md](SECURITY.md).
 
 ## License
 

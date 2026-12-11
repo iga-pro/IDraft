@@ -19,6 +19,9 @@ pub enum Sexpr {
     Str(String, Pos),
 }
 
+/// Deepest list nesting accepted. Real KiCad files stay under 20.
+pub const MAX_DEPTH: usize = 256;
+
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub struct ParseError {
     pub pos: Pos,
@@ -158,7 +161,9 @@ impl Reader<'_> {
         }
     }
 
-    /// Reads a list, iteratively, so deeply nested files cannot overflow the stack.
+    /// Reads a list iteratively, and refuses lists nested deeper than
+    /// [`MAX_DEPTH`]: the tree is dropped and walked recursively, so a crafted
+    /// file nested a million deep would otherwise overflow the stack.
     fn node(&mut self) -> Result<Sexpr, ParseError> {
         let mut stack: Vec<(Vec<Sexpr>, Pos)> = Vec::new();
         loop {
@@ -176,6 +181,11 @@ impl Reader<'_> {
                     });
                 }
                 Some(b'(') => {
+                    if stack.len() >= MAX_DEPTH {
+                        return Err(self.error(&format!(
+                            "lists are nested more than {MAX_DEPTH} deep; KiCad files never are"
+                        )));
+                    }
                     self.bump();
                     stack.push((Vec::new(), pos));
                 }

@@ -19,7 +19,7 @@ import { DonateDialog } from '../features/donate/DonateDialog';
 import { IntegrityBadge } from '../features/integrity/IntegrityBadge';
 import { IntegrityWarning } from '../features/integrity/IntegrityWarning';
 import { UpdateBanner } from '../features/update/UpdateBanner';
-import { FirstRunDialog } from '../features/firstRun/FirstRunDialog';
+import { Welcome } from '../features/firstRun/Welcome';
 import { CommandPalette } from '../features/palette/CommandPalette';
 import { UnsavedDialog } from '../features/project/unsavedDialog';
 import { projectActions } from '../features/project/useProjectActions';
@@ -259,8 +259,9 @@ export function App() {
         onDonate={() => setHelp('donate')}
       />
       <DonateDialog open={help === 'donate'} onClose={() => setHelp(null)} />
-      <FirstRunDialog
-        open={!firstRunAcknowledged || help === 'sources'}
+      <Welcome
+        acknowledged={firstRunAcknowledged}
+        sourcesOpen={help === 'sources'}
         onAcknowledge={() => {
           setHelp(null);
           void acknowledgeFirstRun();

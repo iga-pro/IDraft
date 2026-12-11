@@ -46,6 +46,14 @@ describe('IDraft desktop', () => {
     await byId('first-run').waitForExist({ reverse: true });
   });
 
+  it('then asks for a donation, closable after 2 seconds', async () => {
+    await byId('donate-dialog').waitForDisplayed();
+    await expect(byId('donate-close')).toBeDisabled();
+    await byId('donate-close').waitForEnabled({ timeout: 5000 });
+    await byId('donate-close').click();
+    await byId('donate-dialog').waitForExist({ reverse: true });
+  });
+
   it('creates and renames a project, with undo and redo', async () => {
     await byId('new-project').click();
     await waitForText('project-name', 'Untitled board');

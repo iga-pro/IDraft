@@ -148,11 +148,17 @@ describe('Schematic', () => {
   const file = path.join(process.env.IDRAFT_E2E_DIR ?? '/tmp', 'schematic.idraft');
 
   it('places two parts, wires them, checks, saves and reopens', async () => {
-    // Alone, this spec starts on a fresh profile: the first-run notice comes first.
+    // Alone, this spec starts on a fresh profile: the first-run notice and the
+    // donation request come first.
     await browser.waitUntil(
       async () => {
         if (await byId('first-run-ack').isExisting()) await byId('first-run-ack').click();
-        return (await byId('new-project').isClickable()) && !(await byId('first-run').isExisting());
+        if (await byId('donate-close').isEnabled().catch(() => false)) await byId('donate-close').click();
+        return (
+          (await byId('new-project').isClickable()) &&
+          !(await byId('first-run').isExisting()) &&
+          !(await byId('donate-dialog').isExisting())
+        );
       },
       { timeoutMsg: 'the start screen never showed' },
     );

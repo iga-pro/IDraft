@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { DONATIONS, type DonationId } from '../../config/official';
+import { useCloseCountdown } from '../integrity/countdown';
 
 function DonationRow({ id, address }: { id: DonationId; address: string }) {
   const { t } = useTranslation();
@@ -49,12 +50,26 @@ function DonationRow({ id, address }: { id: DonationId; address: string }) {
   );
 }
 
-export function DonateDialog({ open, onClose }: { open: boolean; onClose(): void }) {
+/**
+ * Donation addresses. With `closeDelayMs` it can be closed only that long
+ * after it mounts (the request shown once after the first-run notice).
+ */
+export function DonateDialog({
+  open,
+  onClose,
+  closeDelayMs = 0,
+}: {
+  open: boolean;
+  onClose(): void;
+  closeDelayMs?: number;
+}) {
   const { t } = useTranslation();
+  const left = useCloseCountdown(closeDelayMs);
+  const canClose = left === 0;
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={canClose ? onClose : undefined}
       width="max-w-lg"
       testId="donate-dialog"
       title={
@@ -64,8 +79,8 @@ export function DonateDialog({ open, onClose }: { open: boolean; onClose(): void
         </span>
       }
       actions={
-        <Button variant="primary" onClick={onClose}>
-          {t('actions.close')}
+        <Button variant="primary" data-testid="donate-close" disabled={!canClose} onClick={onClose}>
+          {canClose ? t('actions.close') : t('integrity.closeIn', { seconds: left })}
         </Button>
       }
     >

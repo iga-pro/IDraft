@@ -1,10 +1,9 @@
 import { ShieldAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { Dialog } from '../../components/Dialog';
 import { OfficialSourcesList } from '../firstRun/FirstRunDialog';
-import { CLOSE_DELAY_MS, closeCountdown } from './countdown';
+import { CLOSE_DELAY_MS, useCloseCountdown } from './countdown';
 
 /**
  * Red warning shown on every launch while the app's files do not match the
@@ -13,21 +12,7 @@ import { CLOSE_DELAY_MS, closeCountdown } from './countdown';
  */
 export function IntegrityWarning({ onClose }: { onClose(): void }) {
   const { t } = useTranslation();
-  const [openedAt] = useState(() => Date.now());
-  const [left, setLeft] = useState(() => closeCountdown(openedAt, Date.now()));
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      const l = closeCountdown(openedAt, Date.now());
-      setLeft(l);
-      if (l === 0) clearInterval(timer);
-    }, 200);
-    const done = setTimeout(() => setLeft(0), CLOSE_DELAY_MS);
-    return () => {
-      clearInterval(timer);
-      clearTimeout(done);
-    };
-  }, [openedAt]);
+  const left = useCloseCountdown(CLOSE_DELAY_MS);
 
   const canClose = left === 0;
   return (

@@ -40,6 +40,8 @@ jobs:
           git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
           git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
           git checkout -q --force FETCH_HEAD
+          # Later steps run package scripts; they must not find the token.
+          git config --local --unset-all http.https://github.com/.extraheader
 
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2

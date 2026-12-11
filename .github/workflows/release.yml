@@ -55,17 +55,23 @@ jobs:
           git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
           git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
           git checkout -q --force FETCH_HEAD
+          # Later steps run package scripts; they must not find the token.
+          git config --local --unset-all http.https://github.com/.extraheader
 
       - name: Linux system packages
         if: runner.os == 'Linux'
         run: ./scripts/linux-deps.sh
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - uses: pnpm/action-setup@v4
+      # This job holds the signing key: no third-party actions and no caches,
+      # so neither a moved action tag nor a poisoned cache reaches a signed build.
+      - name: Rust toolchain
+        shell: bash
+        run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
+      - name: pnpm
+        shell: bash
+        run: corepack enable && pnpm --version
       - run: pnpm install --frozen-lockfile
 
       - name: Tag matches version
@@ -133,6 +139,8 @@ jobs:
           git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
           git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
           git checkout -q --force FETCH_HEAD
+          # Later steps run package scripts; they must not find the token.
+          git config --local --unset-all http.https://github.com/.extraheader
       - uses: actions/download-artifact@v4
         with:
           name: bundles-Windows
@@ -209,6 +217,8 @@ jobs:
           git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
           git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
           git checkout -q --force FETCH_HEAD
+          # Later steps run package scripts; they must not find the token.
+          git config --local --unset-all http.https://github.com/.extraheader
       - uses: actions/download-artifact@v4
         with:
           name: bundles-Linux
@@ -280,6 +290,8 @@ jobs:
           git config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $auth"
           git fetch -q --depth=1 --no-tags origin "$GITHUB_SHA"
           git checkout -q --force FETCH_HEAD
+          # Later steps run package scripts; they must not find the token.
+          git config --local --unset-all http.https://github.com/.extraheader
       - uses: actions/setup-node@v4
         with:
           node-version: 22

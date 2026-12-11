@@ -445,7 +445,10 @@
     "tonNote": "Toncoin · GRAM · USDT (TON network)",
     "copy": "Copy address",
     "copied": "Copied",
-    "networkWarning": "Send only on the network shown next to each address — coins sent on another network may be lost."
+    "networkWarning": "Send only on the network shown next to each address — coins sent on another network may be lost.",
+    "show": "Show",
+    "showQr": "Show the QR code for {{coin}}",
+    "hideQr": "Hide the QR code for {{coin}}"
   },
   "integrity": {
     "title": "This copy of IDraft is not genuine",
